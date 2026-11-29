@@ -5,6 +5,8 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Aufraeumen (29.11.): Jobs mit Status paid/declined/cancelled werden nach 30 Tagen automatisch geloescht (pg_cron "jobs-aufraeumen", taeglich 03:50, sql/update-29). Keine App-Aenderung, kein Neuigkeiten-Eintrag.
+
 ## Version 22.39: Fehler behoben: Titel in Zeilen mit vielen Knoepfen (z. B. Belohnung erreicht + Uebergeben) wurden auf Buchstabenbreite gequetscht. design.css: .row darf umbrechen, .grow Mindestbasis 9em. Kein Neuigkeiten-Eintrag.
 
 ## Version 22.38: Wunschliste: wer etwas gekauft hat, sehen nur Admins und der Kaeufer selbst (RLS marks_read, sql/update-28); alle anderen sehen nur "gekauft" (RPC wish_marked_ids). Geteilte Link-Seite zeigt keinen Kaeufernamen mehr (public_wishlist liefert bought_by null). Kein Neuigkeiten-Eintrag.
