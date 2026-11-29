@@ -55,7 +55,9 @@ html,body{overflow-x:clip}
 .card h2{font-size:18px;margin-bottom:12px;padding-bottom:10px;border-bottom:2px solid color-mix(in srgb,var(--primary) 22%,var(--card));justify-content:flex-start;gap:8px}
 .card h2 .tag{margin-left:auto}
 .card h2 > :last-child:not(:first-child){margin-left:auto}
-.row{padding:11px 0}
+.row{padding:11px 0;flex-wrap:wrap}
+.row .grow{flex:1 1 9em;min-width:0}
+/* Zeilen mit vielen Knoepfen (Belohnungen, Wuensche): Knoepfe rutschen in eine zweite Zeile, statt den Titel auf Buchstabenbreite zu quetschen */
 .sh{color:var(--primary);text-transform:uppercase;letter-spacing:.05em;font-size:12px;margin:18px 0 4px}
 .day{color:var(--primary)}
 .rank .p{background:color-mix(in srgb,var(--primary) 7%,var(--bg));border:1px solid var(--line)}
