@@ -1,7 +1,7 @@
 /* Familienplaner – die ganze App in einer Datei.
    Aufbau: Hilfsfunktionen -> Daten laden -> Ansichten (Bildschirme) -> Aktionen -> Start */
 
-const VERSION = "22.37 (28.11.)";
+const VERSION = "22.38 (29.11.)";
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $app = document.getElementById("app");
 
@@ -297,7 +297,8 @@ const LOAD = {
     S.links = await q(sb.from("family_links").select("*"));
     const { data } = await sb.rpc("linked_profiles"); S.lprof = data || [];
   },
-  wish_marks: async () => (S.marks = await q(sb.from("wish_marks").select("*"))),
+  // Namen der Kaeufer liefert die Datenbank nur an Admins (und jeder sieht seinen eigenen Haken); alle anderen sehen ueber wish_marked_ids() nur, DASS gekauft wurde
+  wish_marks: async () => { S.marks = await q(sb.from("wish_marks").select("*")); try { const r = await sb.rpc("wish_marked_ids"); S.marked = new Set((r.data || []).map(x => (x && x.wish_marked_ids) || x)); } catch (_) { S.marked = new Set(); } },
   rewards: async () => (S.rewards = await q(sb.from("rewards").select("*").order("points"))),
   task_templates: async () => (S.templates = await q(sb.from("task_templates").select("*").order("created_at"))),
   daily_posts: async () => (S.daily = await q(sb.from("daily_posts").select("*").order("day", { ascending: false }).limit(14))),
@@ -902,7 +903,7 @@ const OCC = ["Geburtstag", "Weihnachten", "Sonstiges"], OCC_IC = { Geburtstag: "
 const wishUrl = u => { try { const t = String(u).trim(); if (/\s/.test(t)) return ""; const x = new URL(t); return (x.protocol === "https:" || x.protocol === "http:") && x.hostname.includes(".") ? x.toString() : ""; } catch (_) { return ""; } };
 const wprof = id => prof(id) || S.lprof.find(x => x.id === id);
 function wishRow(w, mine) {
-  const mk = S.marks.find(m => m.wish_id === w.id), by = mk && (mk.by_profile ? wprof(mk.by_profile) : { name: (mk.by_name || "Link") + " (per Link)" }), u = wishUrl(w.url);
+  const mk = S.marks.find(m => m.wish_id === w.id), hiddenMk = !mk && S.marked && S.marked.has(w.id), by = mk && (mk.by_profile ? wprof(mk.by_profile) : { name: (mk.by_name || "Link") + " (per Link)" }), u = wishUrl(w.url);
   const own = w.family_id === S.me.family_id, can = mine || (S.me.is_admin && own);
   if (can && S.editWish === w.id) return `<div class="row"><form class="grow add" data-form="wishedit" style="flex-wrap:wrap;margin:0">
     <input id="wet-${w.id}" name="title" value="${esc(w.title)}" placeholder="Was wünschst du dir?" required maxlength="120">
@@ -911,10 +912,10 @@ function wishRow(w, mine) {
     <select name="occasion" aria-label="Anlass">${OCC.map(o => `<option${o === w.occasion ? " selected" : ""}>${o}</option>`).join("")}</select>
     <input name="note" value="${esc(w.note || "")}" placeholder="Notiz (Größe, Farbe …)" maxlength="300">
     <button class="btn">Speichern</button><button type="button" class="btn ghost" data-act="cancelEdit">Abbrechen</button></form></div>`;
-  const status = mine ? "" : mk
+  const status = mine ? "" : hiddenMk ? `<span class="tag">✔ gekauft</span>` : mk
     ? `<span class="tag">✔ gekauft${by ? " von " + esc(by.name) : ""}</span>${mk.by_profile === S.me.id || !mk.by_profile || (S.me.is_admin && prof(mk.by_profile)) ? `<button class="x" data-act="unbuy" data-id="${w.id}" title="Haken entfernen">↺</button>` : ""}`
     : `<button class="btn small" data-act="buy" data-id="${w.id}">✔ Gekauft</button>`;
-  return `<div class="row ${mk ? "done" : ""}"><div class="grow"><div class="t">${OCC_IC[w.occasion] || "🎁"} ${esc(w.title)}${w.price ? ` <span class="sub">· ${esc(w.price)}</span>` : ""}</div>
+  return `<div class="row ${mk || hiddenMk ? "done" : ""}"><div class="grow"><div class="t">${OCC_IC[w.occasion] || "🎁"} ${esc(w.title)}${w.price ? ` <span class="sub">· ${esc(w.price)}</span>` : ""}</div>
     ${u ? `<div class="sub"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">🔗 Link öffnen</a></div>` : ""}
     ${w.note ? `<div class="sub">${esc(w.note)}</div>` : ""}</div>${status}
     ${can ? `<button class="x" data-act="editWish" data-id="${w.id}" title="Wunsch ändern">✎</button><button class="x" data-act="delWish" data-id="${w.id}" title="Wunsch löschen">×</button>` : ""}</div>`;
@@ -1146,7 +1147,7 @@ const ACT = {
   backLogin() { S.authMode = "login"; S.err = ""; S.info = ""; render(); },
   async switchAuth() { S.authMode = S.authMode === "login" ? "signup" : "login"; S.err = ""; render(); },
   async logout() { await sb.auth.signOut(); },
-  tab(d) { if (d.v === "chat" && S.tab !== "chat") S.chatRoom = null; if (d.v !== S.tab) newOpen(d.v); S.tab = d.v; render(); window.scrollTo(0, 0); },
+  tab(d) { if (d.v === "wish" && S.tab !== "wish" && LOAD.wish_marks) LOAD.wish_marks().then(render); if (d.v === "chat" && S.tab !== "chat") S.chatRoom = null; if (d.v !== S.tab) newOpen(d.v); S.tab = d.v; render(); window.scrollTo(0, 0); },
   room(d) { S.chatRoom = d.v === "all" ? "all" : d.v === "family" ? "family" : null; render(); window.scrollTo(0, S.chatRoom ? document.body.scrollHeight : 0); },
   obMode(d) { S.ob.mode = d.v; render(); },
   ob(d) { S.ob[d.k] = d.v; render(); },

@@ -1,4 +1,4 @@
--- Update 28 (ENTWURF, NOCH NICHT in Supabase eingespielt): Wer etwas gekauft hat, sehen nur Admins (und jeder seinen eigenen Haken).
+-- Update 28 (als Migration "gekauft_nur_admins" eingespielt): Wer etwas gekauft hat, sehen nur Admins (und jeder seinen eigenen Haken).
 -- Alle anderen sehen ueber wish_marked_ids() nur, DASS ein Wunsch schon gekauft ist (ohne Namen).
 drop policy if exists marks_read on wish_marks;
 create policy marks_read on wish_marks for select using (
@@ -12,3 +12,6 @@ create or replace function wish_marked_ids() returns setof uuid language sql sta
 $$;
 revoke all on function wish_marked_ids() from public, anon;
 grant execute on function wish_marked_ids() to authenticated;
+
+-- Zusaetzlich (Migration "wunschliste_link_ohne_kaeufername"): public_wishlist(p_token) liefert 'bought_by' immer null,
+-- sonst wuerden Besucher der geteilten Link-Seite die Kaeufernamen sehen. Sonst unveraendert zu update-23.
