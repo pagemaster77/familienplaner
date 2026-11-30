@@ -66,7 +66,13 @@ async function goTo(tab, item) {
   if (tab === "duell") { location.href = "spielhalle/"; return; } /* Push "Duell-Einladung": direkt in die Spielhalle */
   if (!TAB_KEYS.includes(tab)) return;
   if (tab !== S.tab || !S.newSince) newOpen(tab);
-  S.tab = tab; S.chatRoom = tab === "chat" ? "family" : null;
+  S.tab = tab; S.chatRoom = null;
+  /* Chat-Push: Die Nachricht verraet, in welchen Chat sie gehoert (nur eigene Familie oder alle verbundenen Familien). Ohne Hinweis: Chat-Liste. */
+  if (tab === "chat" && item) {
+    const find = () => (S.msgs || []).find(m => String(m.id) === String(item));
+    if (!find()) { try { await LOAD.messages(); } catch (_e) { /* egal */ } }
+    const m = find(); if (m) S.chatRoom = (m.scope || "family") === "all" ? "all" : "family";
+  }
   S.focus = item || null; S.focusTries = 0;
   /* Termin-Push: Der Kalender zeigt nur eine Woche. Darum erst die Woche des Termins aufschlagen, sonst gibt es nichts zum Blinken. */
   if (tab === "cal" && item) {
