@@ -304,3 +304,33 @@ document.addEventListener("change", e => {
   const t = e.target, k = t && t.dataset && t.dataset.wallhue; if (!k) return;
   EXTRA_ACT.setWallColor({ k, v: hslHex(+t.value) });
 });
+
+/* Wischen zwischen den Reitern: links = naechster Reiter, rechts = vorheriger.
+   Nicht, wenn man in Kalender-Woche, waagerecht scrollbaren Listen, Eingabefeldern, Reglern, Spielen oder Fenstern wischt. */
+(() => {
+  let st = null;
+  const blocked = t => {
+    for (let el = t; el && el !== document.body; el = el.parentElement) {
+      if (el.matches && el.matches(".calweek,input,textarea,select,canvas,video,[data-noswipe],.tabs")) return true;
+      const cs = getComputedStyle(el);
+      if (cs.position === "fixed" && !el.matches(".top-wrap")) return true;
+      if ((cs.overflowX === "auto" || cs.overflowX === "scroll") && el.scrollWidth > el.clientWidth + 2) return true;
+    }
+    return false;
+  };
+  document.addEventListener("touchstart", e => {
+    st = null;
+    if (e.touches.length !== 1 || !S.me || isDisplay() || !["home", "todo", "shop", "meals", "cal", "wish", "jobs", "chat", "family"].includes(S.tab)) return;
+    const x = e.touches[0].clientX; if (x < 28 || x > window.innerWidth - 28) return; /* Rand: Zurueck-Wischen des Handys */
+    if (blocked(e.target)) return;
+    st = { x, y: e.touches[0].clientY, t: Date.now() };
+  }, { passive: true });
+  document.addEventListener("touchend", e => {
+    if (!st) return; const t = e.changedTouches[0], dx = t.clientX - st.x, dy = t.clientY - st.y, dt = Date.now() - st.t; st = null;
+    if (Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 2 || dt > 700) return;
+    if (window.getSelection && String(getSelection()).length) return;
+    const keys = TABS.map(x => x[0]), i = keys.indexOf(S.tab), n = i + (dx < 0 ? 1 : -1);
+    if (i < 0 || n < 0 || n >= keys.length) return;
+    ACT.tab({ v: keys[n] });
+  }, { passive: true });
+})();

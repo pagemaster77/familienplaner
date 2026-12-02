@@ -2,6 +2,9 @@
    Neue Version? -> oben in NEWS einen Eintrag einfügen (neueste zuerst). Der Rest läuft von selbst. */
 
 const NEWS = [
+  { v: "22.41", date: "02.12.2026", items: [
+    "Wischen zwischen den Reitern: Mit dem Finger nach links oder rechts über den Bildschirm wechselst du zum nächsten oder vorherigen Reiter. Im Kalender wischst du weiter die Woche um, in Listen zum Seitwärtsscrollen und in Spielen bleibt alles wie bisher.",
+  ] },
   { v: "22.37", date: "28.11.2026", items: [
     "Wandanzeige: Die Farbwelten sind jetzt klarer und leuchtender. Admins können dazu die Farbe der Tasten und des heutigen Tages frei wählen (Farbfelder oder Regenbogen-Schieber) unter „Verwalten“ → „📺 Wandanzeige“.",
   ] },

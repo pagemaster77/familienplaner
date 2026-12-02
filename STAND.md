@@ -5,6 +5,8 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.41: Wischen zwischen den Reitern (extra.js, ganz unten): Wisch >80px waagerecht, nicht am Rand, nicht in Kalender-Woche/Eingabefeldern/scrollbaren Listen/festen Fenstern. Neuigkeiten-Eintrag 22.41.
+
 ## Version 22.40: Fehler behoben: Chat-Push oeffnet jetzt den richtigen Chat (Familie oder Alle) anhand der Nachricht (extra.js goTo). Ohne erkennbare Nachricht: Chat-Liste. Kein Neuigkeiten-Eintrag.
 
 ## Aufraeumen (29.11.): Jobs mit Status paid/declined/cancelled werden nach 30 Tagen automatisch geloescht (pg_cron "jobs-aufraeumen", taeglich 03:50, sql/update-29). Keine App-Aenderung, kein Neuigkeiten-Eintrag.
