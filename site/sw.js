@@ -1,5 +1,5 @@
 // Einfacher Offline-Speicher: die App-Dateien werden gemerkt, Daten kommen immer frisch aus dem Netz.
-const CACHE = "familie-v108";
+const CACHE = "familie-v109";
 const FILES = ["./", "index.html", "styles.css", "design.css", "app.js", "config.js", "ferien.js", "pyramide.js", "feier.js", "stimmung.js", "neuigkeiten.js", "extra.js", "icon.svg", "spielhalle/", "spielhalle/index.html", "spielhalle/spielhalle.css", "spielhalle/spielhalle.js", "spielhalle/spiele/snake.js", "spielhalle/spiele/memory.js", "spielhalle/spiele/kit.js", "spielhalle/spiele/flappy.js", "spielhalle/spiele/frogger.js", "spielhalle/spiele/breakout.js", "spielhalle/spiele/weltraum.js", "spielhalle/spiele/farben.js", "spielhalle/spiele/bonbon.js", "spielhalle/spiele/code.js"];
 
 self.addEventListener("install", e => {
@@ -20,7 +20,7 @@ self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: "Familienplaner", body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "Familienplaner", {
-    body: d.body || "", tag: d.tag || "familie", icon: "icon.svg", badge: "icon.svg", renotify: true, data: { tab: d.tab || null, item: d.item || null }
+    body: d.body || "", tag: (d.tag || "familie") + ":" + (d.item || Date.now()) /* eigenes Etikett je Meldung: sonst ersetzt die neue die alte */, icon: "icon.svg", badge: "icon.svg", data: { tab: d.tab || null, item: d.item || null }
   }));
 });
 self.addEventListener("notificationclick", e => {
