@@ -6,7 +6,7 @@
     const W = 360, H = 560, S = shell(box, W, H), c = S.c;
     const PY = 512, PH = 14, BW = 38, BH = 20, BX0 = 9, BY0 = 62, R = 6;
     const FONT = "Space Grotesk, system-ui, sans-serif";
-    /* Steine: Ziffer = Härte (1-4 Treffer), # = Stahl (unzerstörbar), X = Sprengstein, . = leer */
+    /* Steine: Ziffer = Härte (1-4 Treffer), # = Stahl (nur Feuerball/Sprengstein knacken ihn), X = Sprengstein, . = leer */
     const LEVELS = [
       { n: "Aufwärmen", h: 200, g: ["111111111", "122222221", "122222221", "111111111"] },
       { n: "Pyramide", h: 120, g: ["....1....", "...121...", "..12221..", ".1222221.", "122222221"] },
@@ -31,10 +31,10 @@
     function loadLevel(n) {
       st.lv = n; st.br = []; st.grid = []; const L = LEVELS[n - 1];
       L.g.forEach((row, r) => { st.grid[r] = []; [...row].forEach((ch, k) => { if (ch === ".") return;
-        const t = ch === "#" ? "#" : ch === "X" ? "X" : "H", hp = t === "H" ? +ch : 1;
+        const t = ch === "#" ? "#" : ch === "X" ? "X" : "H", hp = t === "H" ? +ch : t === "#" ? 6 : 1;
         const b = { t, hp, max: hp, x: BX0 + k * BW + 1, y: BY0 + r * BH + 1, w: BW - 2, h: BH - 2, r, k, fl: 0, dead: false, seed: (r * 9 + k) * 7.3 };
         st.br.push(b); st.grid[r][k] = b; }); });
-      st.left = st.br.filter(b => b.t !== "#").length; st.banner = 2.2; st.caps = []; st.bul = [];
+      st.left = st.br.filter(b => b.t !== "#").length; st.hasSteel = st.br.some(b => b.t === "#"); st.sinceP = 0; st.banner = 2.2; st.caps = []; st.bul = [];
       st.balls = []; newBall(); st.size = 0; st.sizeT = 0; st.gun = 0; st.slow = 0; st.fire = 0; st.bgh = L.h;
     }
     function newBall() { st.balls.push({ x: st.px, y: PY - R - 1, vx: 0, vy: 0, stuck: true, off: 0, r: R, tr: [] }); }
@@ -46,17 +46,21 @@
     function drop(b) { if (b.t !== "H" || Math.random() > 0.24) return; const k = pick(POOL); st.caps.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, k }); }
     function kill(b) {
       if (b.dead) return; b.dead = true; st.left--; st.score += 10 * b.max; burst(st.parts, b.x + b.w / 2, b.y + b.h / 2, HC[b.max] ? HC[b.max][0] : "#fff", 12, 170); drop(b);
+      if (st.hasSteel && ++st.sinceP >= 7 && !(st.fire > 0) && !st.caps.some(q => q.k === "P")) { st.sinceP = 0; st.caps.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, k: "P" }); } /* Levels mit Stahl: regelmaessig ein Feuerball */
       if (st.left <= 0 && st.mode === "play") { st.mode = "clear"; st.clear = 2.2; st.score += 100 * st.lv; st.txt.push({ x: W / 2, y: 300, t: "Level geschafft! +" + 100 * st.lv, c: "#fff", life: 0, s: 24 }); }
     }
     function explode(b) {
       if (b.dead) return; b.dead = true; st.left--; st.score += 30; st.shake = 0.35; st.flash = 0.12;
       const cx = b.x + b.w / 2, cy = b.y + b.h / 2; burst(st.parts, cx, cy, "#ff9a3c", 26, 280); burst(st.parts, cx, cy, "#ffe08a", 14, 200);
-      for (let dr = -1; dr <= 1; dr++) for (let dk = -1; dk <= 1; dk++) { if (!dr && !dk) continue; const n = st.grid[b.r + dr] && st.grid[b.r + dr][b.k + dk]; if (!n || n.dead || n.t === "#") continue; if (n.t === "X") explode(n); else hurt(n, 2); }
+      for (let dr = -1; dr <= 1; dr++) for (let dk = -1; dk <= 1; dk++) { if (!dr && !dk) continue; const n = st.grid[b.r + dr] && st.grid[b.r + dr][b.k + dk]; if (!n || n.dead) continue; if (n.t === "X") explode(n); else hurt(n, n.t === "#" ? 3 : 2); }
       if (st.left <= 0 && st.mode === "play") { st.mode = "clear"; st.clear = 2.2; st.score += 100 * st.lv; st.txt.push({ x: W / 2, y: 300, t: "Level geschafft! +" + 100 * st.lv, c: "#fff", life: 0, s: 24 }); }
     }
     function hurt(b, d) {
       if (b.dead) return;
-      if (b.t === "#") { b.fl = 0.15; burst(st.parts, b.x + b.w / 2, b.y + b.h / 2, "#cbd5e1", 3, 90); return; }
+      if (b.t === "#") { /* Stahl: normale Treffer klingen nur ab; Feuerball (d>=3) und Explosionen knacken ihn */
+        b.fl = 0.15; burst(st.parts, b.x + b.w / 2, b.y + b.h / 2, "#cbd5e1", 3, 90);
+        if (d >= 3) { b.hp -= d; if (b.hp <= 0) { b.dead = true; st.score += 20; st.shake = 0.12; burst(st.parts, b.x + b.w / 2, b.y + b.h / 2, "#e2e8f0", 16, 200); burst(st.parts, b.x + b.w / 2, b.y + b.h / 2, "#ff9a3c", 8, 150); } }
+        return; }
       if (b.t === "X") { explode(b); return; }
       b.hp -= d; b.fl = 0.12; st.score += 5; if (b.hp <= 0) kill(b); else burst(st.parts, b.x + b.w / 2, b.y + b.h / 2, "#fff", 3, 80);
     }
@@ -66,7 +70,7 @@
         const br = st.grid[rr] && st.grid[rr][cc]; if (!br || br.dead) continue;
         const nx = clamp(b.x, br.x, br.x + br.w), ny = clamp(b.y, br.y, br.y + br.h), dx = b.x - nx, dy = b.y - ny, d2 = dx * dx + dy * dy;
         if (d2 >= r * r) continue;
-        const pass = st.fire > 0 && br.t !== "#";
+        const pass = st.fire > 0;
         if (!pass) {
           if (d2 > 1e-4) { const d = Math.sqrt(d2); b.x += dx / d * (r - d); b.y += dy / d * (r - d); if (Math.abs(dx) > Math.abs(dy)) b.vx = Math.abs(b.vx) * Math.sign(dx); else b.vy = Math.abs(b.vy) * Math.sign(dy); }
           else b.vy = -b.vy;
@@ -82,7 +86,7 @@
     function grab(k) {
       const p = PU[k]; st.txt.push({ x: st.px, y: PY - 24, t: p.n, c: p.c, life: 0, s: 17 }); st.score += 25;
       if (k === "W") { st.size = 1; st.sizeT = 14; } else if (k === "N") { st.size = -1; st.sizeT = 14; } else if (k === "M") split();
-      else if (k === "G") st.gun = 12; else if (k === "S") st.slow = 10; else if (k === "P") st.fire = 8; else if (k === "L") st.lives = Math.min(5, st.lives + 1);
+      else if (k === "G") st.gun = 12; else if (k === "S") st.slow = 10; else if (k === "P") { st.fire = 8; st.sinceP = 0; } else if (k === "L") st.lives = Math.min(5, st.lives + 1);
     }
     function loseLife() {
       st.lives--; st.shake = 0.3;
@@ -187,12 +191,12 @@
         <p>Ziehe den Finger nach links und rechts, der Schläger folgt. <b>Tippe</b>, um den Ball zu starten. Je weiter außen der Ball den Schläger trifft, desto schräger fliegt er. Am Computer: ◀ ▶ und Leertaste.</p>
         <h3>Steine</h3>
         <ul><li>Farbige Steine haben <b>1 bis 4 Leben</b>. Risse zeigen, was schon angeschlagen ist.</li>
-        <li><b>Graue Stahlsteine</b> halten ewig. Du musst sie nicht zerstören.</li>
+        <li><b>Graue Stahlsteine</b> prallen normale Bälle ab. Du musst sie nicht zerstören, aber der Feuerball und Sprengsteine knacken sie.</li>
         <li><b>Rote Bomben</b> sprengen die Steine daneben.</li></ul>
         <h3>Extras (fallen aus Steinen, mit dem Schläger fangen)</h3>
         <ul><li><b>W</b> Schläger größer · <b>N</b> Schläger kleiner (schlecht)</li>
         <li><b>M</b> alle Bälle teilen sich · <b>G</b> Schläger schießt</li>
-        <li><b>S</b> langsamer Ball · <b>P</b> Feuerball, geht durch Steine · <b>L</b> Extra-Leben</li></ul>
+        <li><b>S</b> langsamer Ball · <b>P</b> Feuerball, geht durch Steine und knackt auch Stahl · <b>L</b> Extra-Leben</li></ul>
         <h3>Punkte</h3>
         <p>Jeder Treffer 5 Punkte, ein zerstörter Stein 10 Punkte pro Leben, Bomben 30, Extras 25. Für jedes geschaffte Level gibt es 100 Punkte mal Levelnummer.</p>
         <h3>Spielpunkte ⭐</h3>
