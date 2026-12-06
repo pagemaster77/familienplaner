@@ -28,8 +28,6 @@ ARCADE.register({
       const last = queue.length ? queue[queue.length - 1] : dir;
       if (d !== last && d !== opposite[last] && queue.length < 3) {
         queue.push(d);
-        // sofort reagieren: wenn der letzte Schritt schon eine Weile her ist, gleich weiterziehen statt auf den naechsten Takt zu warten
-        if (queue.length === 1 && !over && performance.now() - lastT > ms * 0.45) { clearInterval(timer); tick(); if (!over) timer = setInterval(tick, ms); }
       }
     };
     const draw = () => {
