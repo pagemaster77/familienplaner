@@ -5,6 +5,8 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.50: Snake: Tastendruck wirkt sofort (Schlange zieht gleich weiter, statt auf den naechsten Takt zu warten), bis zu 3 Richtungen gemerkt. Kein Neuigkeiten-Eintrag.
+
 ## Version 22.49: Snake: Wischen reagiert schon waehrend des Wischens (vorher erst beim Loslassen), mehrere Wischer hintereinander. Kein Neuigkeiten-Eintrag.
 
 ## Version 22.48: Spielhalle: Tasten und Spielfeld (#stage) mit touch-action:none, Seite verrutscht beim Spielen nicht mehr; overscroll-behavior gegen Wisch-zum-Neuladen. Kein Neuigkeiten-Eintrag.

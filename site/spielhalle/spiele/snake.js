@@ -23,18 +23,27 @@ ARCADE.register({
     const place = () => { do { apple = [Math.floor(Math.random() * N), Math.floor(Math.random() * N)]; } while (snake.some(s => s[0] === apple[0] && s[1] === apple[1])); };
     place();
     const opposite = { u: "d", d: "u", l: "r", r: "l" };
-    const turn = d => { const last = queue.length ? queue[queue.length - 1] : dir; if (d !== last && d !== opposite[last] && queue.length < 2) queue.push(d); };
+    let ms = 140, lastT = 0;
+    const turn = d => {
+      const last = queue.length ? queue[queue.length - 1] : dir;
+      if (d !== last && d !== opposite[last] && queue.length < 3) {
+        queue.push(d);
+        // sofort reagieren: wenn der letzte Schritt schon eine Weile her ist, gleich weiterziehen statt auf den naechsten Takt zu warten
+        if (queue.length === 1 && !over && performance.now() - lastT > ms * 0.45) { clearInterval(timer); tick(); if (!over) timer = setInterval(tick, ms); }
+      }
+    };
     const draw = () => {
       g.fillStyle = "#0b1220"; g.fillRect(0, 0, W, W);
       g.fillStyle = "#ef5b5b"; g.beginPath(); g.arc(apple[0] * C + C / 2, apple[1] * C + C / 2, C * 0.38, 0, 7); g.fill();
       snake.forEach((s, i) => { g.fillStyle = i ? "#3ecf8e" : "#9ff0c6"; g.fillRect(s[0] * C + 1, s[1] * C + 1, C - 2, C - 2); });
     };
     const tick = () => {
+      lastT = performance.now();
       if (queue.length) dir = queue.shift();
       const h = [snake[0][0] + V[dir][0], snake[0][1] + V[dir][1]];
       if (h[0] < 0 || h[1] < 0 || h[0] >= N || h[1] >= N || snake.some(s => s[0] === h[0] && s[1] === h[1])) { over = true; stop(); api.finish(score, score === 1 ? "1 Apfel" : score + " Äpfel"); return; }
       snake.unshift(h);
-      if (h[0] === apple[0] && h[1] === apple[1]) { score++; sc.textContent = score; place(); clearInterval(timer); timer = setInterval(tick, Math.max(65, 140 - score * 3)); }
+      if (h[0] === apple[0] && h[1] === apple[1]) { score++; sc.textContent = score; place(); clearInterval(timer); ms = Math.max(65, 140 - score * 3); timer = setInterval(tick, ms); }
       else snake.pop();
       draw();
     };
