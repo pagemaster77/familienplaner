@@ -2,6 +2,9 @@
    Neue Version? -> oben in NEWS einen Eintrag einfügen (neueste zuerst). Der Rest läuft von selbst. */
 
 const NEWS = [
+  { v: "22.45", date: "06.12.2026", items: [
+    "Chat: Du kannst jetzt kurze Sprachnachrichten (bis 1 Minute), Fotos und Dateien (bis 5 MB) schicken. Büroklammer = Datei oder Bild, Mikrofon = aufnehmen. Anhänge werden nach 7 Tagen automatisch gelöscht, der Text der Nachricht bleibt."
+  ] },
   { v: "22.41", date: "02.12.2026", items: [
     "Wischen zwischen den Reitern: Mit dem Finger nach links oder rechts über den Bildschirm wechselst du zum nächsten oder vorherigen Reiter. Im Kalender wischst du weiter die Woche um, in Listen zum Seitwärtsscrollen und in Spielen bleibt alles wie bisher.",
   ] },

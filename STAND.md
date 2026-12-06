@@ -5,6 +5,8 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.45: Chat-Anhaenge: Sprachnachrichten (max 60 s), Bilder (werden verkleinert) und Dateien (max 5 MB). Privater Speicher chat-files, sql/update-30, Edge Function chat-cleanup (taeglich 03:30 per pg_cron, loescht Anhaenge nach 7 Tagen, Nachrichtentext bleibt). Neuigkeiten-Eintrag angelegt.
+
 ## Version 22.44: Push-Symbol: Statusleiste zeigte ein weisses Kaestchen (SVG geht dort nicht). Neu badge.png (weisses Haus, durchsichtig) und icon-192.png (blaues Bild in der Meldung), eingebunden in sw.js. Kein Neuigkeiten-Eintrag.
 
 ## Push (6.12.): push-send sendet jetzt mit urgency "high" (Android-Doze hielt Meldungen bis zum App-Oeffnen zurueck). Funktion in Supabase neu veroeffentlicht (Version 5). Keine App-Aenderung, kein Neuigkeiten-Eintrag.

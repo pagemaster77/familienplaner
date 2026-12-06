@@ -334,3 +334,132 @@ document.addEventListener("change", e => {
     ACT.tab({ v: keys[n] });
   }, { passive: true });
 })();
+
+/* ---------- Chat: Sprachnachrichten, Bilder, Dateien ----------
+   Dateien liegen im privaten Speicher "chat-files" (max. 5 MB), Pfad <familien-id>/<zufall>.<endung>.
+   Lesen darf nur, wer die Nachricht sehen darf. Nach 7 Tagen loescht die Funktion chat-cleanup die Datei (die Nachricht bleibt). */
+const ATT = { url: {}, rec: null, sending: false, audio: null, playing: null, busy: false };
+const ATT_MAX = 5 * 1024 * 1024, ATT_REC_MAX = 60;
+const ATT_MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", pdf: "application/pdf", txt: "text/plain", zip: "application/zip", doc: "application/msword", xls: "application/vnd.ms-excel",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation" };
+const attIcon = k => (k === "audio" ? "🎤" : k === "image" ? "📷" : "📎");
+const attFmt = n => (n >= 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
+const attTime = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+function attUrl(path) { const e = ATT.url[path]; return e && e.url && Date.now() - e.t < 50 * 60e3 ? e.url : null; }
+function attHtml(m) {
+  const a = m.attachment; if (!a) return "";
+  if (a.gone) return `<div class="att gone">${attIcon(a.kind)} ${a.name ? esc(a.name) + " · " : ""}Anhang abgelaufen</div>`;
+  if (a.kind === "audio") {
+    const on = ATT.playing === a.path, pct = on && ATT.audio && ATT.audio.duration ? ATT.audio.currentTime / ATT.audio.duration * 100 : 0;
+    return `<div class="att aud"><button type="button" class="play" data-act="playAtt" data-path="${esc(a.path)}" aria-label="${on ? "Anhalten" : "Abspielen"}">${on ? "⏸" : "▶"}</button><span class="bar"><i data-bar="${esc(a.path)}" style="width:${pct}%"></i></span><small>${attTime(a.dur || 0)}</small></div>`;
+  }
+  if (a.kind === "image") {
+    const u = attUrl(a.path);
+    return u ? `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="attimg" src="${esc(u)}" alt="${esc(a.name || "Bild")}"></a>` : `<div class="att">📷 Bild wird geladen …</div>`;
+  }
+  return `<button type="button" class="att file" data-act="openAtt" data-path="${esc(a.path)}" data-name="${esc(a.name || "Datei")}">📎 <span><b>${esc(a.name || "Datei")}</b><small>${attFmt(a.size || 0)}</small></span></button>`;
+}
+function chatComposer(room) {
+  if (ATT.rec) return `<div class="add chatbar recbar" id="recbar"><span class="rdot"></span><b id="rect">${attTime((Date.now() - ATT.rec.t0) / 1000)}</b><span class="rhint">Aufnahme läuft · höchstens 1 Minute</span><button type="button" class="ibtn" data-act="recCancel" aria-label="Aufnahme verwerfen">✕</button><button type="button" class="btn" data-act="recSend">➤ Senden</button></div>`;
+  if (ATT.sending) return `<div class="add chatbar"><span class="rhint">⏳ Wird gesendet …</span></div>`;
+  return `<form class="add chatbar" data-form="msg"><button type="button" class="ibtn" data-act="attPick" aria-label="Bild oder Datei senden">📎</button>
+    <input id="mi" name="body" placeholder="${room === "all" ? "An alle verbundenen Familien …" : "Nachricht schreiben …"}" autocomplete="off" required>
+    <button type="button" class="ibtn" data-act="recStart" aria-label="Sprachnachricht aufnehmen">🎤</button><button class="btn">Senden</button></form>
+    <input type="file" id="attIn" hidden accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.pptx,.txt,.zip">`;
+}
+/* Bild-URLs (zeitlich begrenzt) fuer die sichtbaren Bilder holen */
+async function attPrefetch() {
+  if (ATT.busy || !S.me || S.tab !== "chat") return;
+  const now = Date.now(), need = [...new Set((S.msgs || []).filter(m => m.attachment && !m.attachment.gone && m.attachment.kind === "image").map(m => m.attachment.path))]
+    .filter(p => { const e = ATT.url[p]; return !attUrl(p) && !(e && e.fail && now - e.t < 60e3); });
+  if (!need.length) return;
+  ATT.busy = true;
+  try { const r = await sb.storage.from("chat-files").createSignedUrls(need, 3600); (r.data || []).forEach(x => { ATT.url[x.path] = { url: x.signedUrl || null, t: now, fail: !x.signedUrl }; }); } catch (_e) { /* unten markiert */ }
+  need.forEach(p => { if (!ATT.url[p] || (!ATT.url[p].url && !ATT.url[p].fail)) ATT.url[p] = { url: null, t: now, fail: true }; });
+  ATT.busy = false; render();
+}
+async function attImage(f, max = 1600) {
+  try {
+    const bm = await createImageBitmap(f, { imageOrientation: "from-image" }), k = Math.min(1, max / Math.max(bm.width, bm.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(r, "image/jpeg", 0.82));
+  } catch (_e) { return null; }
+}
+async function attSend(blob, name, mime, kind, dur) {
+  if (!blob || blob.size > ATT_MAX) return toast("Die Datei ist zu groß (höchstens 5 MB)");
+  ATT.sending = true; render();
+  try {
+    const ext = kind === "audio" ? (mime.includes("mp4") ? "m4a" : mime.includes("ogg") ? "ogg" : "webm") : kind === "image" && mime === "image/jpeg" ? "jpg" : (name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "bin";
+    const path = `${S.me.family_id}/${crypto.randomUUID()}.${ext}`;
+    const up = await sb.storage.from("chat-files").upload(path, blob, { contentType: mime, upsert: false });
+    if (up.error) throw up.error;
+    const body = kind === "audio" ? "🎤 Sprachnachricht" : kind === "image" ? "📷 Bild" : "📎 " + name;
+    const ins = await sb.from("messages").insert({ family_id: S.me.family_id, author: S.me.id, body, scope: S.chatRoom === "all" && S.lprof.length ? "all" : "family", attachment: { path, name, mime, size: blob.size, kind, dur: dur || 0, auto: true } });
+    if (ins.error) { try { await sb.storage.from("chat-files").remove([path]); } catch (_e) { /* egal */ } throw ins.error; }
+    if (LOAD.messages) await LOAD.messages();
+  } catch (e) { toast("Senden hat nicht geklappt: " + (e.message || e)); }
+  ATT.sending = false; render();
+}
+async function attFile(f) {
+  const ext = (f.name.split(".").pop() || "").toLowerCase();
+  if (f.type.startsWith("image/") && f.type !== "image/gif") {
+    const b = await attImage(f); if (!b) return toast("Dieses Bild kann nicht gelesen werden");
+    return attSend(b, (f.name || "Bild").replace(/\.\w+$/, "") + ".jpg", "image/jpeg", "image", 0);
+  }
+  const mime = Object.values(ATT_MIME).includes(f.type) ? f.type : ATT_MIME[ext];
+  if (!mime) return toast("Dieser Dateityp wird nicht unterstützt");
+  attSend(f, f.name, mime, mime.startsWith("image/") ? "image" : "file", 0);
+}
+document.addEventListener("change", e => {
+  const t = e.target; if (!t || t.id !== "attIn" || !t.files || !t.files[0]) return;
+  const f = t.files[0]; t.value = ""; attFile(f);
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden && ATT.rec) { ATT.rec.send = false; try { ATT.rec.mr.stop(); } catch (_e) { /* egal */ } } });
+Object.assign(EXTRA_ACT, {
+  attPick() { const i = document.getElementById("attIn"); if (i) i.click(); },
+  async recStart() {
+    if (ATT.rec) return;
+    if (!navigator.mediaDevices || !window.MediaRecorder) return toast("Aufnehmen geht auf diesem Gerät nicht");
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (_e) { return toast("Bitte erlaube dem Browser das Mikrofon"); }
+    const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+    const mr = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+    const rec = { mr, chunks: [], t0: Date.now(), send: false, mime: (mr.mimeType || type || "audio/webm").split(";")[0] };
+    mr.ondataavailable = e => { if (e.data && e.data.size) rec.chunks.push(e.data); };
+    mr.onstop = () => {
+      stream.getTracks().forEach(t => t.stop()); clearInterval(rec.iv);
+      const dur = (Date.now() - rec.t0) / 1000; if (ATT.rec === rec) ATT.rec = null;
+      if (rec.send && dur < 0.7) { toast("Zu kurz – halte die Aufnahme etwas länger"); render(); }
+      else if (rec.send && rec.chunks.length) attSend(new Blob(rec.chunks, { type: rec.mime }), "Sprachnachricht", rec.mime, "audio", Math.round(dur));
+      else render();
+    };
+    rec.iv = setInterval(() => {
+      const el = document.getElementById("rect");
+      if (!el) { rec.send = false; try { mr.stop(); } catch (_e) { /* egal */ } return; } /* Chat verlassen: Aufnahme verwerfen */
+      const sec = (Date.now() - rec.t0) / 1000; el.textContent = attTime(sec);
+      if (sec >= ATT_REC_MAX) { rec.send = true; try { mr.stop(); } catch (_e) { /* egal */ } }
+    }, 250);
+    ATT.rec = rec; mr.start(); render();
+  },
+  recSend() { const r = ATT.rec; if (!r) return; r.send = true; try { r.mr.stop(); } catch (_e) { /* egal */ } },
+  recCancel() { const r = ATT.rec; if (!r) return; r.send = false; try { r.mr.stop(); } catch (_e) { /* egal */ } },
+  async playAtt(d) {
+    const p = d.path;
+    if (ATT.playing === p && ATT.audio) { ATT.audio.pause(); return; }
+    if (ATT.audio) ATT.audio.pause();
+    let url = attUrl(p);
+    if (!url) {
+      const r = await sb.storage.from("chat-files").createSignedUrl(p, 3600);
+      if (r.error || !r.data) return toast("Abspielen hat nicht geklappt");
+      ATT.url[p] = { url: r.data.signedUrl, t: Date.now() }; url = r.data.signedUrl;
+    }
+    const au = new Audio(url); ATT.audio = au; ATT.playing = p;
+    au.ontimeupdate = () => { const i = document.querySelector(`[data-bar="${CSS.escape(p)}"]`); if (i && au.duration) i.style.width = au.currentTime / au.duration * 100 + "%"; };
+    au.onended = au.onpause = () => { if (ATT.audio === au) { ATT.playing = null; render(); } };
+    au.play().catch(() => { ATT.playing = null; toast("Abspielen hat nicht geklappt"); render(); }); render();
+  },
+  async openAtt(d) {
+    const r = await sb.storage.from("chat-files").createSignedUrl(d.path, 300, { download: d.name || true });
+    if (r.error || !r.data) return toast("Öffnen hat nicht geklappt");
+    const a = document.createElement("a"); a.href = r.data.signedUrl; a.rel = "noopener"; a.download = d.name || ""; document.body.appendChild(a); a.click(); a.remove();
+  },
+});

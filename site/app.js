@@ -1,7 +1,7 @@
 /* Familienplaner – die ganze App in einer Datei.
    Aufbau: Hilfsfunktionen -> Daten laden -> Ansichten (Bildschirme) -> Aktionen -> Start */
 
-const VERSION = "22.44 (6.12.)";
+const VERSION = "22.45 (6.12.)";
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $app = document.getElementById("app");
 
@@ -729,12 +729,12 @@ function cardChat(compact) {
       ? `<b class="who" style="color:${esc(p?.color || "inherit")}">${esc(p?.name || "?")}${room === "all" && p?.family_name ? ` <span class="sub">· ${esc(p.family_name)}</span>` : ""}</b>` : "";
     lastDay = day; lastAuthor = m.author;
     const del = S.me.is_admin && m.family_id === S.me.family_id;
-    return `${sep}<div class="msg wa ${me ? "me" : ""}${!me && isNewItem("chat", m.created_at) ? " isnew" : ""}" data-item="${m.id}">${head}${esc(m.body)}<small class="tm">${fmtTime(d)}</small>${del ? `<button class="mx" data-act="delMsg" data-id="${m.id}" title="Nachricht löschen">×</button>` : ""}</div>`;
+    return `${sep}<div class="msg wa ${me ? "me" : ""}${!me && isNewItem("chat", m.created_at) ? " isnew" : ""}" data-item="${m.id}">${head}${m.attachment && m.attachment.auto ? "" : esc(m.body)}${attHtml(m)}<small class="tm">${fmtTime(d)}</small>${del ? `<button class="mx" data-act="delMsg" data-id="${m.id}" title="Nachricht löschen">×</button>` : ""}</div>`;
   }).join("") || `<div class="empty">Noch keine Nachrichten</div>`;
   return `<div class="chatview"><div class="chathead">${canAll ? `<button class="cback" data-act="room" data-v="list" aria-label="Zurück zu den Chats">‹</button>` : ""}
       <span class="cav">${CHAT_ROOMS[room].ic}</span><span class="cmid"><b>${esc(CHAT_ROOMS[room].title())}</b><small>${esc(CHAT_ROOMS[room].sub)}</small></span></div>
     <div class="chat wachat">${bubbles}</div>
-    <form class="add chatbar" data-form="msg"><input id="mi" name="body" placeholder="${room === "all" ? "An alle verbundenen Familien …" : "Nachricht schreiben …"}" autocomplete="off" required><button class="btn">Senden</button></form></div>`;
+    ${chatComposer(room)}</div>`;
 }
 
 function cardToday() {
@@ -1213,7 +1213,9 @@ const ACT = {
   async jobCancel(d) { if (!confirm("Job wirklich zurückziehen?")) return; await q(sb.rpc("cancel_job", { p_id: d.id })); await LOAD.jobs(); render(); },
   async delMsg(d) {
     if (!confirm("Nachricht wirklich löschen?")) return;
+    const gone = (S.msgs.find(m => m.id === d.id) || {}).attachment;
     await q(sb.from("messages").delete().eq("id", d.id));
+    if (gone && gone.path) { try { await sb.storage.from("chat-files").remove([gone.path]); } catch (_e) { /* egal */ } }
   },
   async setAdmin(d) {
     const make = d.v === "1";
@@ -1622,6 +1624,7 @@ function render() {
   setTimeout(checkRewards, 0);
   setTimeout(() => { if (window.checkNews) checkNews(); }, 0);
   if (S.me && !isDisplay() && S.tab === "chat" && (S.chatRoom || !S.lprof.length) && !S.focus) window.scrollTo(0, document.body.scrollHeight);
+  if (typeof attPrefetch === "function") attPrefetch();
   applyFocus();
 }
 
