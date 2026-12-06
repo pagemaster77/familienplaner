@@ -127,9 +127,11 @@ const ARCADE = (() => {
     if (g.help) { $("#hp").onclick = showHelp; try { if (!localStorage.getItem("arcade_help_" + g.id)) setTimeout(showHelp, 400); } catch (_e) { /* egal */ } }
     const run = () => {
       if (stopGame) stopGame();
+      let done = false;
       stopGame = g.start($("#stage"), {
         sb, me, esc, duel: opts && opts.duel, leaderboard() { S.tab = g.id; lobby(); },
         async finish(score, text) {
+          if (done) return; done = true; // nur ein Ergebnis pro Runde (kein doppeltes Absenden)
           let msg = "", pts = null;
           if (score > 0 || g.lower) {
             let { data, error } = await sb.rpc("submit_score", { p_game: g.id, p_score: score });

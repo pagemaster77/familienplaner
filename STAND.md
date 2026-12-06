@@ -5,6 +5,8 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.53: Spielhalle: pro Spielrunde nur ein Ergebnis absenden (finish mit Sperre "done"), verhindert doppelte Eintraege und die Meldung "Zu schnell". Kein Neuigkeiten-Eintrag.
+
 ## Version 22.52: Snake: Vorzieh-Schritt bei Tastendruck (22.50) zurueckgenommen, Schlange wurde dadurch beim Steuern zu schnell. Tempo wie vorher, Richtungsspeicher bleibt bei 3. Kein Neuigkeiten-Eintrag.
 
 ## Version 22.51: Spielhalle: Meldung "Zu schnell - bitte kurz warten" (4-Sek-Sperre in submit_score) wird nicht mehr gezeigt, App wartet und sendet das Ergebnis nochmal. Kein Neuigkeiten-Eintrag.
