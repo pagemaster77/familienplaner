@@ -5,6 +5,8 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.44: Push-Symbol: Statusleiste zeigte ein weisses Kaestchen (SVG geht dort nicht). Neu badge.png (weisses Haus, durchsichtig) und icon-192.png (blaues Bild in der Meldung), eingebunden in sw.js. Kein Neuigkeiten-Eintrag.
+
 ## Push (6.12.): push-send sendet jetzt mit urgency "high" (Android-Doze hielt Meldungen bis zum App-Oeffnen zurueck). Funktion in Supabase neu veroeffentlicht (Version 5). Keine App-Aenderung, kein Neuigkeiten-Eintrag.
 
 ## Version 22.43: Breakout 2: graue Stahlsteine knackbar (Feuerball geht durch/zerstoert sie, Sprengsteine beschaedigen sie 3 von 6). In Levels mit Stahl faellt alle 7 zerstoerte Steine ein Feuerball, wenn keiner aktiv/unterwegs ist. Hilfetext angepasst. Kein Neuigkeiten-Eintrag (Spielbalance).

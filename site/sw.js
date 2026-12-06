@@ -1,6 +1,6 @@
 // Einfacher Offline-Speicher: die App-Dateien werden gemerkt, Daten kommen immer frisch aus dem Netz.
-const CACHE = "familie-v110";
-const FILES = ["./", "index.html", "styles.css", "design.css", "app.js", "config.js", "ferien.js", "pyramide.js", "feier.js", "stimmung.js", "neuigkeiten.js", "extra.js", "icon.svg", "spielhalle/", "spielhalle/index.html", "spielhalle/spielhalle.css", "spielhalle/spielhalle.js", "spielhalle/spiele/snake.js", "spielhalle/spiele/memory.js", "spielhalle/spiele/kit.js", "spielhalle/spiele/flappy.js", "spielhalle/spiele/frogger.js", "spielhalle/spiele/breakout.js", "spielhalle/spiele/weltraum.js", "spielhalle/spiele/farben.js", "spielhalle/spiele/bonbon.js", "spielhalle/spiele/code.js"];
+const CACHE = "familie-v111";
+const FILES = ["./", "index.html", "styles.css", "design.css", "app.js", "config.js", "ferien.js", "pyramide.js", "feier.js", "stimmung.js", "neuigkeiten.js", "extra.js", "icon.svg", "icon-192.png", "badge.png", "spielhalle/", "spielhalle/index.html", "spielhalle/spielhalle.css", "spielhalle/spielhalle.js", "spielhalle/spiele/snake.js", "spielhalle/spiele/memory.js", "spielhalle/spiele/kit.js", "spielhalle/spiele/flappy.js", "spielhalle/spiele/frogger.js", "spielhalle/spiele/breakout.js", "spielhalle/spiele/weltraum.js", "spielhalle/spiele/farben.js", "spielhalle/spiele/bonbon.js", "spielhalle/spiele/code.js"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
@@ -20,7 +20,7 @@ self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: "Familienplaner", body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "Familienplaner", {
-    body: d.body || "", tag: (d.tag || "familie") + ":" + (d.item || Date.now()) /* eigenes Etikett je Meldung: sonst ersetzt die neue die alte */, icon: "icon.svg", badge: "icon.svg", data: { tab: d.tab || null, item: d.item || null }
+    body: d.body || "", tag: (d.tag || "familie") + ":" + (d.item || Date.now()) /* eigenes Etikett je Meldung: sonst ersetzt die neue die alte */, icon: "icon-192.png", badge: "badge.png" /* Statusleiste: Android braucht ein einfarbiges PNG mit durchsichtigem Hintergrund, sonst weisses Kaestchen */, data: { tab: d.tab || null, item: d.item || null }
   }));
 });
 self.addEventListener("notificationclick", e => {
