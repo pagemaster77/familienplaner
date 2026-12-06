@@ -378,11 +378,20 @@ async function attPrefetch() {
   ATT.busy = false; render();
 }
 async function attImage(f, max = 1600) {
-  try {
-    const bm = await createImageBitmap(f, { imageOrientation: "from-image" }), k = Math.min(1, max / Math.max(bm.width, bm.height));
-    const c = document.createElement("canvas"); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height);
-    return await new Promise(r => c.toBlob(r, "image/jpeg", 0.82));
+  let src = null, w = 0, h = 0;
+  try { src = await createImageBitmap(f, { imageOrientation: "from-image" }); } catch (_e) { /* naechster Versuch */ }
+  if (!src) try { src = await createImageBitmap(f); } catch (_e) { /* naechster Versuch */ }
+  if (!src) try { // aelterer Weg ueber ein Bild-Element
+    const u = URL.createObjectURL(f); const im = new Image();
+    await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = u; });
+    src = im; URL.revokeObjectURL(u);
   } catch (_e) { return null; }
+  w = src.width || src.naturalWidth; h = src.height || src.naturalHeight;
+  if (!w || !h) return null;
+  const k = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  return await new Promise(r => c.toBlob(r, "image/jpeg", 0.82));
 }
 async function attSend(blob, name, mime, kind, dur) {
   if (!blob || blob.size > ATT_MAX) return toast("Die Datei ist zu groß (höchstens 5 MB)");
@@ -400,6 +409,10 @@ async function attSend(blob, name, mime, kind, dur) {
   ATT.sending = false; render();
 }
 async function attFile(f) {
+  try { await attFile2(f); } catch (e) { ATT.sending = false; toast("Anhang: " + (e && e.message || e)); render(); }
+}
+async function attFile2(f) {
+  toast("Datei erhalten: " + (f.name || "Foto") + " (" + Math.round(f.size / 1024) + " KB)");
   const ext = (f.name.split(".").pop() || "").toLowerCase();
   if (f.type.startsWith("image/") && f.type !== "image/gif") {
     const b = await attImage(f); if (!b) return toast("Dieses Bild kann nicht gelesen werden");

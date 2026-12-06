@@ -5,6 +5,8 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.47: Chat-Anhaenge: Bild einlesen mit Ersatzwegen, Fehler und "Datei erhalten" werden als Meldung gezeigt (Foto kam nicht an). Kein Neuigkeiten-Eintrag.
+
 ## Version 22.46: Chat-Foto ging nicht raus: Das Datei-Auswahlfeld lag mitten in der Oberflaeche und war nach der Rueckkehr von der Kamera (App zeichnet neu) weg. Jetzt fest ausserhalb (attInput in extra.js). Kein Neuigkeiten-Eintrag.
 
 ## Version 22.45: Chat-Anhaenge: Sprachnachrichten (max 60 s), Bilder (werden verkleinert) und Dateien (max 5 MB). Privater Speicher chat-files, sql/update-30, Edge Function chat-cleanup (taeglich 03:30 per pg_cron, loescht Anhaenge nach 7 Tagen, Nachrichtentext bleibt). Neuigkeiten-Eintrag angelegt.
