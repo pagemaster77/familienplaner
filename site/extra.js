@@ -364,8 +364,7 @@ function chatComposer(room) {
   if (ATT.sending) return `<div class="add chatbar"><span class="rhint">⏳ Wird gesendet …</span></div>`;
   return `<form class="add chatbar" data-form="msg"><button type="button" class="ibtn" data-act="attPick" aria-label="Bild oder Datei senden">📎</button>
     <input id="mi" name="body" placeholder="${room === "all" ? "An alle verbundenen Familien …" : "Nachricht schreiben …"}" autocomplete="off" required>
-    <button type="button" class="ibtn" data-act="recStart" aria-label="Sprachnachricht aufnehmen">🎤</button><button class="btn">Senden</button></form>
-    <input type="file" id="attIn" hidden accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.pptx,.txt,.zip">`;
+    <button type="button" class="ibtn" data-act="recStart" aria-label="Sprachnachricht aufnehmen">🎤</button><button class="btn">Senden</button></form>`;
 }
 /* Bild-URLs (zeitlich begrenzt) fuer die sichtbaren Bilder holen */
 async function attPrefetch() {
@@ -408,15 +407,23 @@ async function attFile(f) {
   }
   const mime = Object.values(ATT_MIME).includes(f.type) ? f.type : ATT_MIME[ext];
   if (!mime) return toast("Dieser Dateityp wird nicht unterstützt");
-  attSend(f, f.name, mime, mime.startsWith("image/") ? "image" : "file", 0);
+  return attSend(f, f.name, mime, mime.startsWith("image/") ? "image" : "file", 0);
 }
-document.addEventListener("change", e => {
-  const t = e.target; if (!t || t.id !== "attIn" || !t.files || !t.files[0]) return;
-  const f = t.files[0]; t.value = ""; attFile(f);
-});
+// Das Auswahlfeld liegt fest ausserhalb der Oberflaeche: beim Zurueckkommen von der Kamera zeichnet die App neu,
+// ein Feld mitten im Bildschirm waere dann weg und das Foto ginge verloren.
+function attInput() {
+  let i = document.getElementById("attIn");
+  if (!i) {
+    i = document.createElement("input"); i.type = "file"; i.id = "attIn"; i.hidden = true;
+    i.accept = "image/*,application/pdf,.doc,.docx,.xls,.xlsx,.pptx,.txt,.zip";
+    i.addEventListener("change", () => { const f = i.files && i.files[0]; if (!f) return; attFile(f).finally(() => { try { i.value = ""; } catch (_e) { /* egal */ } }); });
+    document.body.appendChild(i);
+  }
+  return i;
+}
 document.addEventListener("visibilitychange", () => { if (document.hidden && ATT.rec) { ATT.rec.send = false; try { ATT.rec.mr.stop(); } catch (_e) { /* egal */ } } });
 Object.assign(EXTRA_ACT, {
-  attPick() { const i = document.getElementById("attIn"); if (i) i.click(); },
+  attPick() { attInput().click(); },
   async recStart() {
     if (ATT.rec) return;
     if (!navigator.mediaDevices || !window.MediaRecorder) return toast("Aufnehmen geht auf diesem Gerät nicht");
