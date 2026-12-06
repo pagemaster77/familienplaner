@@ -32,7 +32,8 @@ Deno.serve(async (req: Request) => {
     let sent = 0;
     await Promise.all((subs ?? []).filter((s: any) => s.prefs?.[kind] !== false).map(async (s: any) => {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3600 });
+        // urgency high: sonst darf Android im Energiesparmodus (Doze) die Meldung zurueckhalten, bis die App geoeffnet wird
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3600, urgency: "high" });
         sent++;
       } catch (e: any) {
         if (e?.statusCode === 404 || e?.statusCode === 410) await db.from("push_subs").delete().eq("id", s.id);
