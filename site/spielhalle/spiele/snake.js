@@ -41,12 +41,15 @@ ARCADE.register({
     const key = e => { const m = { ArrowUp: "u", ArrowDown: "d", ArrowLeft: "l", ArrowRight: "r", w: "u", s: "d", a: "l", d: "r" }[e.key]; if (m) { e.preventDefault(); turn(m); } };
     addEventListener("keydown", key);
     root.querySelectorAll("[data-d]").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); turn(b.dataset.d); }));
-    let sx = 0, sy = 0;
-    cv.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; });
-    cv.addEventListener("pointerup", e => {
-      const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
-      turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "r" : "l") : (dy > 0 ? "d" : "u"));
+    // Wischen: reagiert schon waehrend des Wischens (nicht erst beim Loslassen) und kann mehrmals hintereinander wischen
+    let sx = 0, sy = 0, on = false;
+    cv.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; on = true; });
+    cv.addEventListener("pointermove", e => {
+      if (!on) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 14) return;
+      turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "r" : "l") : (dy > 0 ? "d" : "u")); sx = e.clientX; sy = e.clientY;
     });
+    const off = () => { on = false; }; cv.addEventListener("pointerup", off); cv.addEventListener("pointercancel", off);
     const stop = () => { clearInterval(timer); removeEventListener("keydown", key); };
     draw(); timer = setInterval(tick, 140);
     return stop;
