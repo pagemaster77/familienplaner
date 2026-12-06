@@ -1,5 +1,5 @@
 // Einfacher Offline-Speicher: die App-Dateien werden gemerkt, Daten kommen immer frisch aus dem Netz.
-const CACHE = "familie-v121";
+const CACHE = "familie-v122";
 const FILES = ["./", "index.html", "styles.css", "design.css", "app.js", "config.js", "ferien.js", "pyramide.js", "feier.js", "stimmung.js", "neuigkeiten.js", "extra.js", "icon.svg", "icon-192.png", "badge.png", "spielhalle/", "spielhalle/index.html", "spielhalle/spielhalle.css", "spielhalle/spielhalle.js", "spielhalle/spiele/snake.js", "spielhalle/spiele/memory.js", "spielhalle/spiele/kit.js", "spielhalle/spiele/flappy.js", "spielhalle/spiele/frogger.js", "spielhalle/spiele/breakout.js", "spielhalle/spiele/weltraum.js", "spielhalle/spiele/farben.js", "spielhalle/spiele/bonbon.js", "spielhalle/spiele/code.js"];
 
 self.addEventListener("install", e => {
@@ -26,9 +26,16 @@ self.addEventListener("push", e => {
 self.addEventListener("notificationclick", e => {
   e.notification.close();
   const d = e.notification.data || {};
-  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
-    for (const c of list) if ("focus" in c) { if (d.tab) c.postMessage({ type: "go", tab: d.tab, item: d.item || null }); return c.focus(); }
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async list => {
     const q = d.tab ? "?go=" + encodeURIComponent(d.tab) + (d.item ? "&item=" + encodeURIComponent(d.item) : "") : "";
+    const isApp = c => !/\/(spielhalle|spiele-test)\/|wand\.html/.test(c.url);
+    const vis = c => (c.visibilityState === "visible" ? 0 : 1);
+    const apps = list.filter(isApp).sort((x, y) => vis(x) - vis(y));
+    // Haupt-App offen: direkt zum Reiter springen
+    if (apps.length && "focus" in apps[0]) { if (d.tab) apps[0].postMessage({ type: "go", tab: d.tab, item: d.item || null }); return apps[0].focus(); }
+    // nur Spielhalle/Wand offen: dieses Fenster zur App umleiten (sie kennt den Sprung nicht)
+    const other = list.filter(c => !/wand\.html/.test(c.url)).sort((x, y) => vis(x) - vis(y))[0];
+    if (other && "navigate" in other) { try { const c2 = await other.navigate(new URL("./" + q, self.registration.scope).href); if (c2) return c2.focus(); } catch (_e) { /* unten neu oeffnen */ } }
     return self.clients.openWindow("./" + q);
   }));
 });
