@@ -132,7 +132,9 @@ const ARCADE = (() => {
         async finish(score, text) {
           let msg = "", pts = null;
           if (score > 0 || g.lower) {
-            const { data, error } = await sb.rpc("submit_score", { p_game: g.id, p_score: score });
+            let { data, error } = await sb.rpc("submit_score", { p_game: g.id, p_score: score });
+            // Sperre "Zu schnell" (4 Sek. zwischen zwei Ergebnissen): kurz warten und nochmal versuchen, statt den Fehler zu zeigen
+            if (error && /zu schnell/i.test(error.message || "")) { await new Promise(r => setTimeout(r, 4300)); ({ data, error } = await sb.rpc("submit_score", { p_game: g.id, p_score: score })); }
             if (error) msg = `<div class="err">${esc(error.message)}</div>`; else pts = data;
           }
           $("#stage").innerHTML = `<div class="card result"><div class="big">${g.icon}</div><h2>${esc(text || fmt(g, score))}</h2>
