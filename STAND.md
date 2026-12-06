@@ -5,6 +5,8 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.54: Spielhalle: touch-action:none auf den Tasten (22.48) zurueckgenommen, weil die Tasten dadurch hakten. Stattdessen sperrt die Klasse "ingame" das Scrollen der Seite nur in den Action-Spielen (snake, flappy, frogger, breakout, weltraum). Kein Neuigkeiten-Eintrag.
+
 ## Version 22.53: Spielhalle: pro Spielrunde nur ein Ergebnis absenden (finish mit Sperre "done"), verhindert doppelte Eintraege und die Meldung "Zu schnell". Kein Neuigkeiten-Eintrag.
 
 ## Version 22.52: Snake: Vorzieh-Schritt bei Tastendruck (22.50) zurueckgenommen, Schlange wurde dadurch beim Steuern zu schnell. Tempo wie vorher, Richtungsspeicher bleibt bei 3. Kein Neuigkeiten-Eintrag.

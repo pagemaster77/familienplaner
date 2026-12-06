@@ -161,6 +161,6 @@ a{color:var(--pri);text-decoration:none}
 .kcard h2{margin:0 0 6px;font-size:22px}
 .kcard p{margin:0 0 14px;color:#9aa1c9;font-size:14px}
 .kgo{font:inherit;font-weight:600;background:#7c9cff;color:#0b0f26;border:0;border-radius:12px;padding:12px 22px;font-size:16px;cursor:pointer}
-/* Im Spiel: Tasten und Spielfeld duerfen die Seite nicht verschieben (sonst trifft man die Tasten nicht) */
-#stage button,#stage canvas,#stage .dpad,#stage .lr,#stage .fb,#stage .bb,#stage .react,#stage .kcvw{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+/* Action-Spiele: Seite darf beim Spielen nicht scrollen (Tasten bleiben dafuer unveraendert, damit sie sofort reagieren) */
+html.ingame,html.ingame body{overflow:hidden;overscroll-behavior:none;height:100%}
 html,body{overscroll-behavior-y:contain}
