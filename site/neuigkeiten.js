@@ -2,6 +2,9 @@
    Neue Version? -> oben in NEWS einen Eintrag einfügen (neueste zuerst). Der Rest läuft von selbst. */
 
 const NEWS = [
+  { v: "22.64", date: "07.12.2026", items: [
+    "Reverse online: Jeder spielt an seinem eigenen Handy. Du lädst eine Person ein, sie bekommt eine Nachricht und nimmt in der Spielhalle an. Dann seid ihr abwechselnd dran, der Sieger bekommt seine Steine als Punkte. Die Einladungs-Nachricht kannst du in den Einstellungen abwählen."
+  ] },
   { v: "22.63", date: "07.12.2026", items: [
     "Reverse zu zweit: Vor dem Spiel wählst du Mitspieler und Farbe (Schwarz oder Weiß). Auf dem Brett stehen die Namen, und wer gewinnt, bekommt seine Steine als Punkte. Als Gast spielt ihr ohne Wertung."
   ] },

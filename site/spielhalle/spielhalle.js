@@ -59,6 +59,19 @@ const ARCADE = (() => {
     const o = [1, 0, 2].filter(i => items[i]), hh = [0, 118, 84, 62];
     return `<div class="podium">${o.map(i => `<div class="pod p${i + 1}"><div class="who">${i === 0 ? '<span class="crown">👑</span>' : ""}<b>${esc(items[i].name)}</b><span class="sub">${esc(items[i].sub || "")}</span><span class="pv">${esc(items[i].val)}</span></div><div class="step" style="--h:${hh[i + 1]}px">${["🥇", "🥈", "🥉"][i]}</div></div>`).join("")}</div>`;
   };
+  // Reverse-Einladungen: in der Spielhalle alle 4 Sekunden nachsehen
+  let rvTimer = 0;
+  async function rvPoll() {
+    const bar = $("#rvbar"); if (!bar) { clearInterval(rvTimer); return; }
+    const { data } = await sb.rpc("rv_poll"); if (!data || !$("#rvbar")) return;
+    const inv = data.invites || [], act = data.active;
+    let h = inv.map(x => `<div class="card rvinv">🎮 <b>${esc(x.name)}</b> <span class="sub">(${esc(x.family)})</span> fordert dich zu Reverse heraus.<div class="btns"><button class="btn" data-a="${x.id}">Annehmen</button><button class="btn ghost" data-d="${x.id}">Ablehnen</button></div></div>`).join("");
+    if (!inv.length && act && act.status === "playing") h = `<div class="card rvinv">⚫⚪ Dein Reverse-Spiel läuft noch.<div class="btns"><button class="btn" data-j="${act.id}">Weiterspielen</button></div></div>`;
+    if (bar.dataset.h === h) return; bar.dataset.h = h; bar.innerHTML = h;
+    bar.querySelectorAll("[data-a]").forEach(x => x.onclick = async () => { const r = await sb.rpc("rv_answer", { p_game: x.dataset.a, p_accept: true }); if (r.error) { bar.innerHTML = `<div class="err">${esc(r.error.message)}</div>`; return; } clearInterval(rvTimer); play("reverse", { join: x.dataset.a }); });
+    bar.querySelectorAll("[data-d]").forEach(x => x.onclick = async () => { await sb.rpc("rv_answer", { p_game: x.dataset.d, p_accept: false }); bar.dataset.h = ""; rvPoll(); });
+    bar.querySelectorAll("[data-j]").forEach(x => x.onclick = () => { clearInterval(rvTimer); play("reverse", { join: x.dataset.j }); });
+  }
   async function lobby() {
     document.documentElement.classList.remove("ingame");
     if (stopGame) { stopGame(); stopGame = null; }
@@ -80,6 +93,7 @@ const ARCADE = (() => {
     clearInterval(tick);
     const fitems = f.map(x => ({ name: x.family_name, sub: x.players + " Spieler", val: x.pts + " ⭐" })), pitems = people.map(x => ({ name: x.name, sub: x.family_name, val: x.val }));
     $("#arc").innerHTML = `<div class="top"><button class="back" id="home">← App</button><h1>🎮 Spielhalle</h1><span></span></div>
+      <div id="rvbar"></div>
       <div class="pts"><span>Hallo <b>${esc(me.name)}</b></span><span>⭐ <b>${m.total}</b> gesamt · <b>${m.week}</b> diese Woche${mineIdx >= 0 ? ` · Platz <b>${mineIdx + 1}</b>` : ""}</span></div>
       <div class="card online" id="online"><h2>🟢 Jetzt online</h2><div class="sub">Lädt …</div></div>
       <div class="card" id="rank"><h2>🏆 Bestenliste</h2>
@@ -95,6 +109,7 @@ const ARCADE = (() => {
       ${champ}
       <div class="card" id="spiele"><h2>Spiele</h2><div class="apps">${games.map(x => `<button class="app" data-g="${x.id}"><span class="icn" style="background:${x.color || "linear-gradient(145deg,#4f8cff,#7a5cff)"}">${x.icon}</span><b>${esc(x.name)}</b><span class="gs" data-gs="${x.id}"></span></button>`).join("")}</div></div>
       <nav class="nav"><button id="n-app">🏠<span>App</span></button><button id="n-rank">🏆<span>Bestenliste</span></button><button id="n-play">🎮<span>Spiele</span></button></nav>`;
+    clearInterval(rvTimer); rvPoll(); rvTimer = setInterval(() => { if (!document.hidden) rvPoll(); }, 4000);
     clearInterval(onlineTimer); loadLive(); onlineTimer = setInterval(() => { if (!document.hidden) loadLive(); }, 15000);
     if ($("#cd")) tick = setInterval(() => { const e = $("#cd"); if (e) e.textContent = left(); else clearInterval(tick); }, 1000);
     $("#home").onclick = $("#n-app").onclick = () => (location.href = "../");
@@ -107,7 +122,7 @@ const ARCADE = (() => {
 
   function play(id, opts) {
     const g = games.find(x => x.id === id);
-    clearInterval(onlineTimer); curGame = id; ping(); document.documentElement.classList.toggle("ingame", ["snake", "flappy", "frogger", "breakout", "weltraum", "ballon", "huehner"].includes(id));
+    clearInterval(rvTimer); clearInterval(onlineTimer); curGame = id; ping(); document.documentElement.classList.toggle("ingame", ["snake", "flappy", "frogger", "breakout", "weltraum", "ballon", "huehner"].includes(id));
     $("#arc").innerHTML = `<div class="top"><button class="back" id="back">← Spielhalle</button><h1>${g.icon} ${esc(g.name)}</h1>${g.help ? `<button class="hbtn" id="hp" aria-label="Anleitung" title="Anleitung">ⓘ</button>` : "<span></span>"}</div><div id="stage"></div>`;
     $("#back").onclick = lobby;
     const showHelp = () => {
@@ -122,7 +137,7 @@ const ARCADE = (() => {
       if (stopGame) stopGame();
       let done = false;
       stopGame = g.start($("#stage"), {
-        sb, me, esc, leaderboard() { S.tab = g.id; lobby(); },
+        sb, me, esc, opts: opts || {}, leaderboard() { S.tab = g.id; lobby(); },
         async finish(score, text) {
           if (done) return; done = true; // nur ein Ergebnis pro Runde (kein doppeltes Absenden)
           let msg = "", pts = null;

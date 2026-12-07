@@ -204,3 +204,6 @@ details.gm[open]{padding-bottom:6px}
 #stage .big{width:100%;margin-top:10px;font:inherit;font-weight:600;font-size:17px;padding:14px;border:0;border-radius:14px;background:var(--pri);color:#fff;cursor:pointer}
 .rvmenu .btn{display:block;width:100%;margin:8px 0}
 .rv .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.rvinv{border:2px solid #3ecf8e;text-align:center}
+.rvinv .btns{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+.rv .err,.rvmenu .err{color:#ff7b7b;margin:6px 0}

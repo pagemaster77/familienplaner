@@ -1,7 +1,7 @@
 /* Familienplaner – die ganze App in einer Datei.
    Aufbau: Hilfsfunktionen -> Daten laden -> Ansichten (Bildschirme) -> Aktionen -> Start */
 
-const VERSION = "22.63 (7.12.)";
+const VERSION = "22.64 (7.12.)";
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $app = document.getElementById("app");
 
@@ -1048,7 +1048,7 @@ function viewBoard() {
 /* ---------- Aktionen (Klicks) ---------- */
 /* Push-Benachrichtigungen */
 const VAPID_PUBLIC = "BDw5wyK1SkHw5bdt8PhS0GhOHrbhb2zzeTVnJRDdj_idFXdhY7kMLLMMp3B_tWXkxgAJcVCWF1AaSGZU8Gfg4_w";
-const PUSH_KINDS = [["shop", "🛒 Einkaufsliste"], ["task", "✅ Neue Aufgaben"], ["msg", "💬 Chat-Nachrichten"], ["event", "📅 Neue Termine"], ["record", "🏆 Neuer Rekord in der Spielhalle"]];
+const PUSH_KINDS = [["shop", "🛒 Einkaufsliste"], ["task", "✅ Neue Aufgaben"], ["msg", "💬 Chat-Nachrichten"], ["event", "📅 Neue Termine"], ["record", "🏆 Neuer Rekord in der Spielhalle"], ["invite", "🎮 Einladung zu Reverse"]];
 function pushSupported() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
 function b64ToBytes(b) { const p = "=".repeat((4 - b.length % 4) % 4); const r = atob((b + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, c => c.charCodeAt(0)); }
 function pushCard() {

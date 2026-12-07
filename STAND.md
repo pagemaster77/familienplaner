@@ -5,6 +5,8 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.64: Spielhalle: Reverse online (jeder am eigenen Handy mit Einladung). Neu: Tabelle reverse_games, Funktionen rv_invite/rv_poll/rv_answer/rv_state/rv_move/rv_forfeit (alle Zuege werden in der Datenbank geprueft), Push-Art "invite" (abwaehlbar), Einladungs-Hinweis in der Spielhalle (sql/update-34). Alte Funktion reverse_win entfernt, "Zu zweit am selben Handy" ohne Wertung. Neuigkeiten-Eintrag 22.64.
+
 ## Nachtrag 22.63 (nur Datenbank, keine neue App-Version): Rekord-Meldung auch bei Reverse (reverse_win und submit_score), siehe sql/update-33. Kein Neuigkeiten-Eintrag.
 
 ## Version 22.63: Spielhalle: Reverse zu zweit mit Wertung (Mitspieler und Farbe waehlen, Server-Funktion reverse_win schreibt dem Sieger seine Steine gut, Mitspieler nur aus eigener/verbundener Familie; Ergebnis 1..64). Neuigkeiten-Eintrag angelegt.
