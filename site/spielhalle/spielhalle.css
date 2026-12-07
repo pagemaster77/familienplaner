@@ -164,3 +164,18 @@ a{color:var(--pri);text-decoration:none}
 /* Action-Spiele: Seite darf beim Spielen nicht scrollen (Tasten bleiben dafuer unveraendert, damit sie sofort reagieren) */
 html.ingame,html.ingame body{overflow:hidden;overscroll-behavior:none;height:100%}
 html,body{overscroll-behavior-y:contain}
+/* Bestenliste: eine Auswahl (Spiel), ein Umschalter (Woche/Allzeit), eine Tabelle */
+#rank .seg{margin:4px 0 10px}
+#rank h3{margin:14px 0 4px;font-size:15px}
+.rec{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:8px;border-radius:12px;background:linear-gradient(135deg,#3a2f12,#2a3a5c);border:1px solid #f5c84244}
+.rec>div{flex:1;min-width:0}.rec .crw{font-size:30px}.rec .val{font-weight:800;font-size:20px;color:var(--gold);white-space:nowrap}
+table.hs{width:100%;border-collapse:collapse;font-size:15px}
+.hs th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:4px 6px;border-bottom:1px solid var(--line)}
+.hs th:last-child,.hs td.vl{text-align:right}
+.hs td{padding:9px 6px;border-top:1px solid var(--line);vertical-align:middle}
+.hs tbody tr:first-child td{border-top:0}
+.hs td.rk{width:2.2em;font-size:18px;white-space:nowrap}
+.hs td.nm{overflow-wrap:anywhere}.hs td.nm .sub{display:block;font-size:12px}
+.hs td.vl{font-weight:700;color:var(--gold);white-space:nowrap}
+.hs tr.me td{background:#2a3a5c}.hs tr.me td:first-child{border-radius:10px 0 0 10px}.hs tr.me td:last-child{border-radius:0 10px 10px 0}
+.hs tr.gap td{text-align:center;color:var(--muted);padding:2px}
