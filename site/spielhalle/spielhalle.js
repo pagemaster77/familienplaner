@@ -25,6 +25,7 @@ const ARCADE = (() => {
     }
     games.forEach(g => {
       const e = document.querySelector(`[data-gs="${g.id}"]`); if (!e) return;
+      if (g.noscore) { e.innerHTML = `<span>2 Spieler · ohne Wertung</span>`; return; }
       const now = o.filter(x => x.game === g.id), l = last.find(x => x.game === g.id);
       e.innerHTML = (now.length ? `<span class="live">🟢 ${esc(now.map(x => x.name).join(", "))} spielt</span>` : "")
         + (l ? `<span>Zuletzt: ${esc(l.name)}<br>${ago(l.created_at)}</span>` : `<span>Noch nie gespielt</span>`);
@@ -80,7 +81,7 @@ const ARCADE = (() => {
     const days = S.range || null, gid = null; // (Spielauswahl per Chips entfaellt: Uebersicht "Spiele" zeigt alle Spiele auf einmal)
     const [mine, fam, ppl, brd, lw] = await Promise.all([sb.rpc("arcade_me"), sb.rpc("arcade_battle", { p_days: days }), sb.rpc("arcade_people", { p_days: days }),
       gid ? sb.rpc("arcade_board", { p_game: gid, p_days: days }) : Promise.resolve({ data: null }), sb.rpc("arcade_last_week")]);
-    const boards = S.view === "spiele" ? await Promise.all(games.map(x => sb.rpc("arcade_board", { p_game: x.id, p_days: days }))) : [];
+    const boards = S.view === "spiele" ? await Promise.all(games.filter(x => !x.noscore).map(x => sb.rpc("arcade_board", { p_game: x.id, p_days: days }))) : [];
     const champ = (() => { const L = lw.data || [], fm = L.filter(x => x.kind === "family"), pp = L.filter(x => x.kind === "person");
       if (!fm.length) return ""; const d0 = new Date(fm[0].week_from + "T12:00:00"), d1 = new Date(d0.getTime() + 6 * 864e5), df = d => d.getDate() + "." + (d.getMonth() + 1) + ".";
       return `<div class="card champ"><h2>👑 Wochensieger</h2><div class="sub">Letzte Woche (${df(d0)}–${df(d1)})</div><div class="throne"><div class="crw">👑</div><b>${esc(fm[0].name)}</b><span>${fm[0].pts} ⭐ · Familie auf dem Thron</span></div>
@@ -104,7 +105,7 @@ const ARCADE = (() => {
           <h3>👪 Familien</h3>${hsTable("Punkte", fitems.map(x => ({ id: "f:" + x.name, name: x.name, sub: x.sub, val: x.val })))}
           <h3>🧑 Einzelpersonen</h3>${hsTable("Punkte", pitems.map((x, i) => ({ id: people[i].id, name: x.name, sub: x.sub, val: x.val })))}`
         : `<div class="sub" style="margin:10px 0 4px">${S.range === 7 ? "Die Besten dieser Woche" : "Die Rekorde aller Zeiten"} in jedem Spiel. Antippen zeigt die Liste.</div>
-          ${games.map((x, i) => { const rows = ((boards[i] && boards[i].data) || []).map(r => ({ id: r.profile_id, name: r.name, sub: r.family_name, val: fmt(x, r.best) })), t = rows[0];
+          ${games.filter(x => !x.noscore).map((x, i) => { const rows = ((boards[i] && boards[i].data) || []).map(r => ({ id: r.profile_id, name: r.name, sub: r.family_name, val: fmt(x, r.best) })), t = rows[0];
             return `<details class="gm"><summary><span class="gi">${x.icon}</span><span class="gn">${esc(x.name)}${t ? `<span class="gt">🥇 ${esc(t.name)} · <b>${esc(t.val)}</b></span>` : `<span class="gt">noch kein Ergebnis</span>`}</span></summary>${hsTable(x.lower ? "Beste Zeit" : "Bestwert", rows)}</details>`; }).join("")}`}
         <div class="sub" style="margin-top:8px">Es zählen die eigene und die verbundenen Familien.</div></div>
       ${champ}

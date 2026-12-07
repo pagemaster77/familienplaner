@@ -2,6 +2,9 @@
    Neue Version? -> oben in NEWS einen Eintrag einfügen (neueste zuerst). Der Rest läuft von selbst. */
 
 const NEWS = [
+  { v: "22.59", date: "07.12.2026", items: [
+    "Spielhalle: Neues Spiel „Reverse“ ⚫⚪ für zwei Spieler an einem Handy. Schwarz gegen Weiß, abwechselnd Steine legen und die des Gegners einklemmen. Das Spiel hat keine Bestenliste."
+  ] },
   { v: "22.58", date: "07.12.2026", items: [
     "Rekord-Meldung: Wenn jemand in der Spielhalle einen neuen Rekord aufstellt (auch in den verbundenen Familien), bekommst du eine Meldung aufs Handy. Abstellen kannst du das unter „Benachrichtigungen“ beim Punkt „🏆 Neuer Rekord in der Spielhalle“."
   ] },
