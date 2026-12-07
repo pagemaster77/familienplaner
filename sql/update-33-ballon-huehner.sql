@@ -5,3 +5,7 @@
 -- Eingespielt per Migration "ballon_huehner" in Supabase (ersetzt in der bestehenden Funktion den Schlusszweig "Unbekanntes Spiel").
 -- Nachtrag Update 33 (bereits eingespielt, Migration "reverse_wertung"): Spiel "reverse" in arcade_scores.game erlaubt,
 -- submit_score-Zweig reverse: Ergebnis 33..64 (Sieg gegen das Handy, eigene Steine), Spielpunkte = Ergebnis.
+-- Nachtrag (bereits eingespielt, Migrationen "reverse_zu_zweit" und "reverse_ergebnis_min1"):
+-- Funktion reverse_win(p_opponent, p_i_won, p_stones): Reverse zu zweit. Schreibt dem Sieger seine Steine (1..64) als Ergebnis und Spielpunkte gut.
+-- Der Mitspieler muss in der eigenen oder einer verbundenen Familie sein. Gleiche 4-Sekunden-Sperre wie submit_score.
+-- Ergebnis fuer reverse in submit_score jetzt ebenfalls 1..64 (ein Spiel kann enden, bevor das Brett voll ist).

@@ -2,6 +2,9 @@
    Neue Version? -> oben in NEWS einen Eintrag einfügen (neueste zuerst). Der Rest läuft von selbst. */
 
 const NEWS = [
+  { v: "22.63", date: "07.12.2026", items: [
+    "Reverse zu zweit: Vor dem Spiel wählst du Mitspieler und Farbe (Schwarz oder Weiß). Auf dem Brett stehen die Namen, und wer gewinnt, bekommt seine Steine als Punkte. Als Gast spielt ihr ohne Wertung."
+  ] },
   { v: "22.62", date: "07.12.2026", items: [
     "Reverse: Gewinnst du gegen das Handy, zählen deine Steine als Punkte (33 bis 64) und kommen in die Bestenliste. Zu zweit an einem Handy gibt es weiterhin keine Wertung."
   ] },

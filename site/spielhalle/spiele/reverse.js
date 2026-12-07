@@ -3,7 +3,7 @@
    Ein Stein muss mindestens einen Stein des Gegners einklemmen (waagerecht, senkrecht oder schraeg), die dann umgedreht werden.
    Wer nicht legen kann, setzt aus. Ist das Brett voll oder kann keiner mehr legen, gewinnt, wer mehr Steine hat.
    Wertung nur gegen das Handy: Bei einem Sieg zaehlen die eigenen Steine (33..64) als Ergebnis und Spielpunkte.
-   Zu zweit an einem Handy gibt es keine Wertung, das Handy weiss nicht, wer von beiden spielt. */
+   Zu zweit: vorher Mitspieler und Farbe waehlen, der Sieger bekommt seine Steine als Punkte (reverse_win). Als Gast keine Wertung. */
 ARCADE.register({
   id: "reverse", name: "Reverse", icon: "⚫", color: "linear-gradient(145deg,#2a3a5c,#3ecf8e)", fmt: v => v + " Steine",
   desc: "Zu zweit an einem Handy oder gegen das Handy.",
@@ -18,12 +18,13 @@ ARCADE.register({
       <h3>Ende</h3>
       <p>Das Spiel endet, wenn das Brett voll ist oder keiner mehr legen kann. <b>Wer mehr Steine hat, gewinnt.</b></p>
       <h3>Punkte ⭐</h3>
-      <p>Nur <b>gegen das Handy</b>: Gewinnst du, zählen deine Steine als Ergebnis (33 bis 64) und als Spielpunkte. Zu zweit an einem Handy gibt es keine Punkte.</p>
+      <p>Wer gewinnt, bekommt seine <b>Steine</b> als Ergebnis und als Spielpunkte, gegen das Handy genauso wie zu zweit. Zu zweit wählst du vorher den Mitspieler und deine Farbe, dann steht auf dem Brett, wer Schwarz und wer Weiß ist. Als <b>Gast</b> spielt ihr ohne Wertung.</p>
       <p class="hx-tip">Tipp: Die vier Ecken sind sehr stark, denn sie können nie wieder umgedreht werden.</p>`;
   },
   start(root, api) {
+    const sb = api.sb, me = api.me, esc = api.esc;
     const N = 8, DIRS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
-    let b, turn, over, last, msg, mode = "p2", depth = 3, timer = 0, fin = false, dead = false;
+    let b, turn, over, last, msg, mode = "p2", depth = 3, timer = 0, fin = false, dead = false, opp = null, myCol = 1, note = "";
     const inb = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
     // Welche Steine wuerden umgedreht, wenn "p" auf (r,c) legt?
     const flips = (bd, r, c, p) => {
@@ -64,22 +65,47 @@ ARCADE.register({
     function menu() {
       clearTimeout(timer);
       root.innerHTML = `<div class="card rv rvmenu"><h2>⚫⚪ Reverse</h2><div class="sub">Wie möchtest du spielen?</div>
-        <button class="btn" data-m="p2">👥 Zu zweit an einem Handy <span class="sub">(ohne Wertung)</span></button>
+        <button class="btn" data-m="p2">👥 Zu zweit an einem Handy</button>
         <div class="sub" style="margin-top:12px">Gegen das Handy (du bist Schwarz). Bei einem Sieg zählen deine Steine als Punkte:</div>
         <button class="btn ghost" data-m="d1">🙂 Leicht</button><button class="btn ghost" data-m="d3">🤔 Mittel</button><button class="btn ghost" data-m="d5">😈 Schwer</button></div>`;
-      root.querySelectorAll("[data-m]").forEach(x => x.onclick = () => { const m = x.dataset.m; mode = m === "p2" ? "p2" : "ai"; depth = m === "p2" ? 3 : +m.slice(1); neu(); });
+      root.querySelectorAll("[data-m]").forEach(x => x.onclick = () => { const m = x.dataset.m; if (m === "p2") return pick2(); mode = "ai"; opp = null; myCol = 1; depth = +m.slice(1); neu(); });
+    }
+    // Zu zweit: Mitspieler und Farbe waehlen (der Sieger bekommt seine Steine als Punkte)
+    let people = null;
+    async function pick2() {
+      clearTimeout(timer);
+      root.innerHTML = `<div class="card rv rvmenu"><h2>👥 Zu zweit</h2><div class="sub">Wer spielt mit dir? Der Sieger bekommt seine Steine als Punkte ⭐.</div>
+        <div class="sub" style="margin-top:10px">Ich spiele:</div>
+        <div class="seg"><button data-c="1" class="${myCol === 1 ? "on" : ""}">⚫ Schwarz</button><button data-c="-1" class="${myCol === -1 ? "on" : ""}">⚪ Weiß</button></div>
+        <div class="sub" style="margin-top:12px">Mitspieler:</div><div id="rv-list"><div class="sub">Lade …</div></div>
+        <button class="btn ghost" data-guest="1">👤 Gast (ohne Wertung)</button><button class="btn ghost" id="rv-back">← Zurück</button></div>`;
+      root.querySelectorAll("[data-c]").forEach(x => x.onclick = () => { myCol = +x.dataset.c; pick2(); });
+      root.querySelector("#rv-back").onclick = menu;
+      root.querySelector("[data-guest]").onclick = () => { mode = "p2"; opp = null; neu(); };
+      if (!people) {
+        try {
+          const [m, l] = await Promise.all([sb.from("profiles").select("id,name"), sb.rpc("linked_profiles")]);
+          const all = [...(m.data || []).map(x => ({ id: x.id, name: x.name, fam: "" })), ...(l.data || []).map(x => ({ id: x.id, name: x.name, fam: x.family_name }))];
+          people = all.filter((x, i) => x.id !== me.id && all.findIndex(y => y.id === x.id) === i);
+        } catch (_e) { people = []; }
+      }
+      if (dead) return; const box = root.querySelector("#rv-list"); if (!box) return;
+      box.innerHTML = people.length ? people.map(x => `<button class="btn ghost" data-p="${esc(x.id)}">${esc(x.name)}${x.fam ? ` <span class="sub">(${esc(x.fam)})</span>` : ""}</button>`).join("") : `<div class="sub">Keine anderen Personen gefunden.</div>`;
+      box.querySelectorAll("[data-p]").forEach(x => x.onclick = () => { const q = people.find(y => y.id === x.dataset.p); mode = "p2"; opp = q ? { id: q.id, name: q.name } : null; neu(); });
     }
     function neu() {
       b = Array.from({ length: N }, () => Array(N).fill(0));
       b[3][3] = -1; b[4][4] = -1; b[3][4] = 1; b[4][3] = 1; // 1 = Schwarz, -1 = Weiss
-      turn = 1; over = false; last = null; msg = ""; clearTimeout(timer); fin = false; draw();
+      turn = 1; over = false; last = null; msg = ""; clearTimeout(timer); fin = false; note = ""; draw();
     }
-    const nm = p => (p === 1 ? "⚫ Schwarz" : "⚪ Weiß") + (mode !== "p2" && p === -1 ? " (Handy)" : "");
+    // Namen der Spieler: gegen das Handy du (Schwarz) und "Handy"; zu zweit mit Mitspieler beide Namen, als Gast nur Farben
+    const who = p => mode === "p2" ? (opp ? (p === myCol ? me.name : opp.name) : p === 1 ? "Schwarz" : "Weiß") : p === 1 ? me.name : "Handy";
+    const nm = p => (p === 1 ? "⚫ " : "⚪ ") + esc(who(p));
     function draw() {
       const mv = over ? [] : moves(b, turn), ok = new Set(mv.map(m => m[0] + "," + m[1]));
       const bl = count(1), wh = count(-1);
-      root.innerHTML = `<div class="card rv"><div class="hud"><span class="${turn === 1 && !over ? "on" : ""}">⚫ Schwarz <b>${bl}</b></span><span class="${turn === -1 && !over ? "on" : ""}">⚪ Weiß <b>${wh}</b></span></div>
-        <div class="sub rvm">${over ? (bl === wh ? "🤝 Unentschieden" : "🏆 " + (bl > wh ? "Schwarz" : "Weiß") + " gewinnt!") + ` (${bl} : ${wh})` : msg || nm(turn) + " ist dran"}</div>
+      root.innerHTML = `<div class="card rv"><div class="hud"><span class="${turn === 1 && !over ? "on" : ""}">⚫ ${esc(who(1))} <b>${bl}</b></span><span class="${turn === -1 && !over ? "on" : ""}">⚪ ${esc(who(-1))} <b>${wh}</b></span></div>
+        <div class="sub rvm">${over ? (bl === wh ? "🤝 Unentschieden" : "🏆 " + esc(who(bl > wh ? 1 : -1)) + " gewinnt!") + ` (${bl} : ${wh})` + esc(note) : msg || nm(turn) + " ist dran"}</div>
         <div class="rvb">${b.map((row, r) => row.map((v, c) => `<button class="rvc${last && last[0] === r && last[1] === c ? " lst" : ""}" data-r="${r}" data-c="${c}" aria-label="Feld ${r + 1}/${c + 1}">${v ? `<i class="rvs ${v === 1 ? "k" : "w"}"></i>` : ok.has(r + "," + c) ? `<i class="rvh"></i>` : ""}</button>`).join("")).join("")}</div>
         <div class="btns"><button class="btn ghost" id="rv-new">${over ? "Nochmal" : "Neu starten"}</button><button class="btn ghost" id="rv-menu">Spielart wählen</button></div></div>`;
       root.querySelectorAll(".rvc").forEach(x => x.onclick = () => play(+x.dataset.r, +x.dataset.c));
@@ -94,6 +120,11 @@ ARCADE.register({
       else if (moves(b, turn).length) msg = `${nm(next)} muss aussetzen – ${nm(turn)} ist nochmal dran.`;
       else over = true;
       draw(); aiTurn();
+      if (over && mode === "p2" && opp && !fin) { // zu zweit mit Mitspieler: Sieger bekommt seine Steine als Punkte
+        fin = true; const bl = count(1), wh = count(-1);
+        if (bl !== wh) { const win = bl > wh ? 1 : -1, st = Math.max(bl, wh);
+          sb.rpc("reverse_win", { p_opponent: opp.id, p_i_won: win === myCol, p_stones: st }).then(r => { note = r.error ? " · Punkte nicht gespeichert: " + r.error.message : ` · +${st} ⭐ für ${who(win)}`; if (!dead) draw(); }, () => {}); }
+      }
       if (over && mode !== "p2" && !fin) { // Wertung gegen das Handy: Sieg = eigene Steine als Punkte
         fin = true; const bl = count(1), wh = count(-1), lv = depth === 1 ? "Leicht" : depth === 3 ? "Mittel" : "Schwer";
         setTimeout(() => { if (!dead) api.finish(bl > wh ? bl : 0, bl > wh ? `Gewonnen! ${bl} : ${wh} (${lv})` : bl === wh ? `Unentschieden ${bl} : ${wh} (${lv})` : `Das Handy gewinnt ${wh} : ${bl} (${lv})`); }, 1400);
