@@ -5,7 +5,7 @@ const ARCADE = (() => {
   const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
   const games = [], $ = s => document.querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  let me = null, stopGame = null, S = { tab: null, range: 7 };
+  let me = null, stopGame = null, S = { tab: null, range: 7, view: "punkte" };
   // Online-Anzeige: curGame = Spiel, das ich gerade spiele (null = nur in der Spielhalle). Ping alle 20 Sek., "online" = Ping jünger als 60 Sek.
   let curGame = null, onlineTimer = 0, L = { last: [], online: [] };
   const ping = () => { if (me && !document.hidden) sb.rpc("arcade_ping", { p_game: curGame }).then(() => {}, () => {}); };
@@ -41,7 +41,10 @@ const ARCADE = (() => {
   const hsTable = (head, rows, max = 10) => {
     if (!rows.length) return `<div class="empty">Noch kein Ergebnis</div>`;
     const mi = rows.findIndex(x => x.id === me.id), row = (x, i) => `<tr class="${x.id === me.id ? "me" : ""}"><td class="rk">${medal(i)}</td><td class="nm">${esc(x.name)}${x.sub ? ` <span class="sub">${esc(x.sub)}</span>` : ""}</td><td class="vl">${esc(x.val)}</td></tr>`;
-    return `<table class="hs"><thead><tr><th>#</th><th>Name</th><th>${esc(head)}</th></tr></thead><tbody>${rows.slice(0, max).map(row).join("")}${mi >= max ? `<tr class="gap"><td colspan="3">⋯</td></tr>` + row(rows[mi], mi) : ""}</tbody></table>`;
+    const top = rows.slice(0, 3), rest = rows.slice(3, max);
+    return `<table class="hs"><thead><tr><th>#</th><th>Name</th><th>${esc(head)}</th></tr></thead><tbody>${top.map(row).join("")}</tbody></table>`
+      + (rest.length ? `<details class="more"><summary>Plätze 4–${3 + rest.length} anzeigen</summary><table class="hs"><tbody>${rest.map((x, i) => row(x, i + 3)).join("")}</tbody></table></details>` : "")
+      + (mi >= max ? `<table class="hs"><tbody><tr class="gap"><td colspan="3">⋯</td></tr>${row(rows[mi], mi)}</tbody></table>` : "");
   };
 
   // Ende der Wochen-Challenge: nächster Montag 00:00 (Datenbank zählt Kalenderwochen ab Montag 0 Uhr, Berlin)
@@ -74,9 +77,10 @@ const ARCADE = (() => {
     clearInterval(inviteTimer);
     if (stopGame) { stopGame(); stopGame = null; }
     curGame = null; ping();
-    const days = S.range || null, gid = S.tab; // gid: null = alle Spiele zusammen
+    const days = S.range || null, gid = null; // (Spielauswahl per Chips entfaellt: Uebersicht "Spiele" zeigt alle Spiele auf einmal)
     const [mine, fam, ppl, brd, lw] = await Promise.all([sb.rpc("arcade_me"), sb.rpc("arcade_battle", { p_days: days }), sb.rpc("arcade_people", { p_days: days }),
       gid ? sb.rpc("arcade_board", { p_game: gid, p_days: days }) : Promise.resolve({ data: null }), sb.rpc("arcade_last_week")]);
+    const boards = S.view === "spiele" ? await Promise.all(games.map(x => sb.rpc("arcade_board", { p_game: x.id, p_days: days }))) : [];
     const champ = (() => { const L = lw.data || [], fm = L.filter(x => x.kind === "family"), pp = L.filter(x => x.kind === "person");
       if (!fm.length) return ""; const d0 = new Date(fm[0].week_from + "T12:00:00"), d1 = new Date(d0.getTime() + 6 * 864e5), df = d => d.getDate() + "." + (d.getMonth() + 1) + ".";
       return `<div class="card champ"><h2>👑 Wochensieger</h2><div class="sub">Letzte Woche (${df(d0)}–${df(d1)})</div><div class="throne"><div class="crw">👑</div><b>${esc(fm[0].name)}</b><span>${fm[0].pts} ⭐ · Familie auf dem Thron</span></div>
@@ -94,13 +98,14 @@ const ARCADE = (() => {
       <div id="duelbar"></div>
       <div class="card online" id="online"><h2>🟢 Jetzt online</h2><div class="sub">Lädt …</div></div>
       <div class="card" id="rank"><h2>🏆 Bestenliste</h2>
-        <div class="chips"><button data-t="" class="${!gid ? "on" : ""}">⭐ Gesamt</button>${games.map(x => `<button data-t="${x.id}" class="${gid === x.id ? "on" : ""}">${x.icon} ${esc(x.name)}</button>`).join("")}</div>
-        <div class="seg"><button data-r="7" class="${S.range === 7 ? "on" : ""}">Diese Woche</button><button data-r="0" class="${S.range === 0 ? "on" : ""}">Allzeit</button></div>
-        ${g ? `<div class="rec">${people.length ? `<span class="crw">🥇</span><div><b>Rekord${S.range === 7 ? " der Woche" : ""}</b><br>${esc(people[0].name)} <span class="sub">(${esc(people[0].family_name)})</span></div><span class="val">${esc(people[0].val)}</span>` : `<span class="sub">Noch kein Ergebnis. Sei der Erste!</span>`}</div>
-          ${hsTable(g.lower ? "Beste Zeit" : "Bestwert", people.map(x => ({ id: x.id, name: x.name, sub: x.family_name, val: x.val })))}`
-        : `${S.range === 7 ? `<div class="chal">🏁 <b>Wochen-Challenge</b><span>endet in <b id="cd">${left()}</b></span></div>` : ""}
-          <h3>👪 Familien</h3>${hsTable("Punkte", fitems.map(x => ({ id: "f:" + x.name, name: x.name, sub: x.sub, val: x.val })), 5)}
-          <h3>🧑 Einzelpersonen</h3>${hsTable("Punkte", pitems.map((x, i) => ({ id: people[i].id, name: x.name, sub: x.sub, val: x.val })))}`}
+        <div class="seg"><button data-v="punkte" class="${S.view === "punkte" ? "on" : ""}">⭐ Punkte</button><button data-v="spiele" class="${S.view === "spiele" ? "on" : ""}">🎮 Spiele</button></div>
+        <div class="seg s2"><button data-r="7" class="${S.range === 7 ? "on" : ""}">Diese Woche</button><button data-r="0" class="${S.range === 0 ? "on" : ""}">Allzeit</button></div>
+        ${S.view === "punkte" ? `${S.range === 7 ? `<div class="chal">🏁 <b>Wochen-Challenge</b><span>endet in <b id="cd">${left()}</b></span></div>` : ""}
+          <h3>👪 Familien</h3>${hsTable("Punkte", fitems.map(x => ({ id: "f:" + x.name, name: x.name, sub: x.sub, val: x.val })))}
+          <h3>🧑 Einzelpersonen</h3>${hsTable("Punkte", pitems.map((x, i) => ({ id: people[i].id, name: x.name, sub: x.sub, val: x.val })))}`
+        : `<div class="sub" style="margin:10px 0 4px">${S.range === 7 ? "Die Besten dieser Woche" : "Die Rekorde aller Zeiten"} in jedem Spiel. Antippen zeigt die Liste.</div>
+          ${games.map((x, i) => { const rows = ((boards[i] && boards[i].data) || []).map(r => ({ id: r.profile_id, name: r.name, sub: r.family_name, val: fmt(x, r.best) })), t = rows[0];
+            return `<details class="gm"><summary><span class="gi">${x.icon}</span><span class="gn">${esc(x.name)}${t ? `<span class="gt">🥇 ${esc(t.name)} · <b>${esc(t.val)}</b></span>` : `<span class="gt">noch kein Ergebnis</span>`}</span></summary>${hsTable(x.lower ? "Beste Zeit" : "Bestwert", rows)}</details>`; }).join("")}`}
         <div class="sub" style="margin-top:8px">Es zählen die eigene und die verbundenen Familien.</div></div>
       ${champ}
       <div class="card" id="spiele"><h2>Spiele</h2><div class="apps">${games.map(x => `<button class="app" data-g="${x.id}"><span class="icn" style="background:${x.color || "linear-gradient(145deg,#4f8cff,#7a5cff)"}">${x.icon}</span><b>${esc(x.name)}</b><span class="gs" data-gs="${x.id}"></span></button>`).join("")}</div></div>
@@ -112,7 +117,7 @@ const ARCADE = (() => {
     $("#n-rank").onclick = () => $("#rank").scrollIntoView({ behavior: "smooth" });
     $("#n-play").onclick = () => $("#spiele").scrollIntoView({ behavior: "smooth" });
     document.querySelectorAll("[data-g]").forEach(x => (x.onclick = () => play(x.dataset.g)));
-    document.querySelectorAll("[data-t]").forEach(x => (x.onclick = () => { S.tab = x.dataset.t || null; S.range = S.tab ? 0 : 7; lobby(); }));
+    document.querySelectorAll("[data-v]").forEach(x => (x.onclick = () => { S.view = x.dataset.v; S.range = S.view === "spiele" ? 0 : 7; lobby(); }));
     document.querySelectorAll("[data-r]").forEach(x => (x.onclick = () => { S.range = +x.dataset.r; lobby(); }));
   }
 
