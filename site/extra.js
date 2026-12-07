@@ -137,7 +137,6 @@ async function flameOpen() {
   if (isDisplay() || !S.me) return;
   flameAt = Date.now();
   try { await sb.rpc("flame_open"); await LOAD.flame_state(); render(); } catch (_e) { /* egal */ }
-  duelCheck();
 }
 
 /* ---------- Weitergeben-Karte ---------- */
@@ -279,25 +278,6 @@ const EXTRA_FORMS = {
   },
 };
 
-/* ---------- Duell-Einladung (Code knacken): Hinweis in der App, auch ausserhalb der Spielhalle ---------- */
-let duelBar = null, duelTimer = 0;
-async function duelCheck() {
-  if (!S.me || S.booting || isDisplay()) return;
-  let inv = [];
-  try { const r = await sb.rpc("duel_poll"); inv = (r.data && r.data.invites) || []; } catch (_e) { return; }
-  if (!duelBar) { duelBar = document.createElement("div"); duelBar.id = "duelnote"; document.body.appendChild(duelBar); }
-  duelBar.hidden = !inv.length;
-  duelBar.innerHTML = inv.slice(0, 1).map(i => `<div class="dn"><span>🔐 <b>${esc(i.name)}</b> (${esc(i.family)}) fordert dich bei <b>Code knacken</b> heraus!</span>
-    <button class="btn" data-dn="go">Zur Spielhalle</button><button class="btn ghost" data-dn="no" data-id="${esc(i.id)}">Nein</button></div>`).join("");
-  duelBar.onclick = async e => {
-    const b = e.target.closest("[data-dn]"); if (!b) return;
-    if (b.dataset.dn === "go") { location.href = "spielhalle/"; return; }
-    try { await sb.rpc("duel_answer", { p_duel: b.dataset.id, p_accept: false }); } catch (_e) { /* egal */ }
-    duelCheck();
-  };
-  clearTimeout(duelTimer); if (inv.length) duelTimer = setTimeout(duelCheck, 185000); /* Einladung gilt 3 Minuten */
-}
-window.duelCheck = duelCheck;
 
 /* Regenbogen-Schieber der Wand-Farben: beim Loslassen speichern */
 document.addEventListener("change", e => {

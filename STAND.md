@@ -5,6 +5,8 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.61: Spielhalle: Code knacken (Duell) entfernt (wurde nie gespielt): code.js geloescht, Einladungs-Hinweise in Spielhalle und App entfernt. Datenbank (duels, duel_* Funktionen) und alte Ergebnisse bleiben bestehen. Kein Neuigkeiten-Eintrag.
+
 ## Version 22.60: Spielhalle: Ballonjagd (ballon.js) und Huehnerjagd (huehner.js) aus spiele-test uebernommen, KIT.shell mit tools-Parameter; Reverse mit Computergegner (3 Stufen); sql/update-33 (submit_score ballon/huehner). Neuigkeiten-Eintrag angelegt.
 
 ## Version 22.59: Spielhalle: neues Spiel "Reverse" (reverse.js, 2 Spieler an einem Handy, noscore: keine Wertung/Bestenliste; Spielhalle blendet noscore-Spiele in Bestenliste aus). Neuigkeiten-Eintrag angelegt.
