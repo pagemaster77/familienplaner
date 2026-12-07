@@ -200,3 +200,7 @@ details.gm[open]{padding-bottom:6px}
 .rvc.lst{box-shadow:inset 0 0 0 3px #f5c842}
 .rvs{width:82%;height:82%;border-radius:50%;box-shadow:0 2px 3px #0008}.rvs.k{background:radial-gradient(circle at 35% 30%,#555,#0a0a0a)}.rvs.w{background:radial-gradient(circle at 35% 30%,#fff,#c8c8c8)}
 .rvh{width:26%;height:26%;border-radius:50%;background:#ffffff66}
+/* Hühnerjagd: Nachladen-Taste unter dem Spielfeld */
+#stage .big{width:100%;margin-top:10px;font:inherit;font-weight:600;font-size:17px;padding:14px;border:0;border-radius:14px;background:var(--pri);color:#fff;cursor:pointer}
+.rvmenu .btn{display:block;width:100%;margin:8px 0}
+.rv .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}

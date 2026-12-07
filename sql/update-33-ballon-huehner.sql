@@ -1,0 +1,5 @@
+-- Update 33 (bereits eingespielt): Spielhalle: Ballonjagd und Huehnerjagd.
+-- submit_score bekommt zwei weitere Zweige (die Spiel-Kennungen waren schon in update-31 erlaubt):
+--   ballon : Ergebnis 0..200000, Spielpunkte = least(Ergebnis / 50, 300)
+--   huehner: Ergebnis 0..5000,   Spielpunkte = least(Ergebnis / 10, 200)
+-- Eingespielt per Migration "ballon_huehner" in Supabase (ersetzt in der bestehenden Funktion den Schlusszweig "Unbekanntes Spiel").

@@ -4,8 +4,8 @@ const KIT = (() => {
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* egal */ } } };
   function rr(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
   function frame(update) { let id, last = performance.now(), dead = false; const f = t => { if (dead) return; const dt = Math.min(0.05, (t - last) / 1000); last = t; update(dt, t); id = requestAnimationFrame(f); }; id = requestAnimationFrame(f); return () => { dead = true; cancelAnimationFrame(id); }; }
-  function shell(box, w, h) {
-    box.innerHTML = `<div class="hud"><b id="hl"></b><b id="hr"></b></div><div class="kcvw" style="aspect-ratio:${w}/${h}"><canvas></canvas><div class="kov" hidden></div></div>`;
+  function shell(box, w, h, tools) {
+    box.innerHTML = `<div class="hud"><b id="hl"></b><b id="hr"></b></div><div class="kcvw" style="aspect-ratio:${w}/${h}"><canvas></canvas><div class="kov" hidden></div></div>${tools || ""}`;
     const cv = box.querySelector("canvas"), dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = w * dpr; cv.height = h * dpr;
     const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); const ov = box.querySelector(".kov");
     return { cv, c, w, h, box,

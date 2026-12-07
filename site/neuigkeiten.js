@@ -2,6 +2,9 @@
    Neue Version? -> oben in NEWS einen Eintrag einfügen (neueste zuerst). Der Rest läuft von selbst. */
 
 const NEWS = [
+  { v: "22.60", date: "07.12.2026", items: [
+    "Spielhalle: Drei neue Spiele. 🎈 Ballonjagd (Ballons mit Pfeilen zerteilen), 🐔 Hühnerjagd (60 Sekunden Hühner abschießen) und bei Reverse kannst du jetzt auch gegen das Handy spielen (Leicht, Mittel, Schwer)."
+  ] },
   { v: "22.59", date: "07.12.2026", items: [
     "Spielhalle: Neues Spiel „Reverse“ ⚫⚪ für zwei Spieler an einem Handy. Schwarz gegen Weiß, abwechselnd Steine legen und die des Gegners einklemmen. Das Spiel hat keine Bestenliste."
   ] },

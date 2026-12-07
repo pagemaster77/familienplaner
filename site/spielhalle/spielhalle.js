@@ -124,7 +124,7 @@ const ARCADE = (() => {
 
   function play(id, opts) {
     const g = games.find(x => x.id === id);
-    clearInterval(onlineTimer); clearInterval(inviteTimer); curGame = id; ping(); document.documentElement.classList.toggle("ingame", ["snake", "flappy", "frogger", "breakout", "weltraum"].includes(id));
+    clearInterval(onlineTimer); clearInterval(inviteTimer); curGame = id; ping(); document.documentElement.classList.toggle("ingame", ["snake", "flappy", "frogger", "breakout", "weltraum", "ballon", "huehner"].includes(id));
     $("#arc").innerHTML = `<div class="top"><button class="back" id="back">← Spielhalle</button><h1>${g.icon} ${esc(g.name)}</h1>${g.help ? `<button class="hbtn" id="hp" aria-label="Anleitung" title="Anleitung">ⓘ</button>` : "<span></span>"}</div><div id="stage"></div>`;
     $("#back").onclick = lobby;
     const showHelp = () => {
