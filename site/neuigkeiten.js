@@ -2,6 +2,9 @@
    Neue Version? -> oben in NEWS einen Eintrag einfügen (neueste zuerst). Der Rest läuft von selbst. */
 
 const NEWS = [
+  { v: "22.58", date: "07.12.2026", items: [
+    "Rekord-Meldung: Wenn jemand in der Spielhalle einen neuen Rekord aufstellt (auch in den verbundenen Familien), bekommst du eine Meldung aufs Handy. Abstellen kannst du das unter „Benachrichtigungen“ beim Punkt „🏆 Neuer Rekord in der Spielhalle“."
+  ] },
   { v: "22.57", date: "07.12.2026", items: [
     "Spielhalle: Neues Spiel „Code solo“ 🔓. Knacke den Farbcode des Computers allein in 10 Versuchen. Je weniger Versuche, desto mehr Punkte. Die Bestenliste ist außerdem übersichtlicher: oben „Punkte“ oder „Spiele“ wählen, die ersten 3 Plätze sind sichtbar, den Rest klappst du per Pfeil auf."
   ] },
