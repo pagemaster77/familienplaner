@@ -9,3 +9,6 @@
 -- Funktion reverse_win(p_opponent, p_i_won, p_stones): Reverse zu zweit. Schreibt dem Sieger seine Steine (1..64) als Ergebnis und Spielpunkte gut.
 -- Der Mitspieler muss in der eigenen oder einer verbundenen Familie sein. Gleiche 4-Sekunden-Sperre wie submit_score.
 -- Ergebnis fuer reverse in submit_score jetzt ebenfalls 1..64 (ein Spiel kann enden, bevor das Brett voll ist).
+-- Nachtrag (bereits eingespielt, Migrationen "reverse_rekord_meldung" und "reverse_name_in_rekord"):
+-- Rekord-Meldung (kind 'record') auch bei Reverse: reverse_win meldet einen neuen Bestwert an eigene und verbundene Familien,
+-- submit_score kennt den Namen "Reverse" (Einheit "Steine") fuer die Meldung gegen das Handy.
