@@ -2,6 +2,9 @@
    Neue Version? -> oben in NEWS einen Eintrag einfügen (neueste zuerst). Der Rest läuft von selbst. */
 
 const NEWS = [
+  { v: "22.65", date: "07.12.2026", items: [
+    "Breakout hat jetzt 20 Level statt 10. Die neuen Level 11 bis 20 haben neue Muster wie Herz, Spirale, Käfig und einen zweiten Endgegner."
+  ] },
   { v: "22.64", date: "07.12.2026", items: [
     "Reverse online: Jeder spielt an seinem eigenen Handy. Du lädst eine Person ein, sie bekommt eine Nachricht und nimmt in der Spielhalle an. Dann seid ihr abwechselnd dran, der Sieger bekommt seine Steine als Punkte. Die Einladungs-Nachricht kannst du in den Einstellungen abwählen."
   ] },

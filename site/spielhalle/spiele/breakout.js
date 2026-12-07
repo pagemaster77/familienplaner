@@ -1,4 +1,4 @@
-/* Breakout 2 (aus dem Spiele-Test übernommen): 10 Level, Steine mit Härtegraden, Extras, Schläger schießt. */
+/* Breakout 2 (aus dem Spiele-Test übernommen): 20 Level, Steine mit Härtegraden, Extras, Schläger schießt. */
 (() => {
   const { TAU, clamp, rnd, pick, store, rr, frame, shell, burst, stepParts, stepTexts } = KIT;
 
@@ -18,6 +18,16 @@
       { n: "Zickzack", h: 300, g: ["333333###", "###333333", "222222###", "###222222", "1X1X1X1X1"] },
       { n: "Invasion", h: 100, g: ["..3...3..", "...333...", "..34343..", ".33333333".slice(0, 9), "343333343", "3.33333.3", "3.3...3.3", "..33.33.."] },
       { n: "Der Boss", h: 350, g: ["#4X4X4X4#", "#4444444#", "#3.333.3#", "#4X444X4#", "#3.333.3#", "#4444444#", "#.2X2X2.#"] },
+      { n: "Streifen", h: 160, g: ["444444444", ".........", "333333333", ".........", "222222222", ".........", "111111111"] },
+      { n: "Herz", h: 340, g: [".22...22.", "2333.3332", "233333332", "233333332", ".2333332.", "..23332..", "...232...", "....2...."] },
+      { n: "Gitter", h: 210, g: ["3.3.3.3.3", "#########", "3.3.3.3.3", "222222222", "3.3.3.3.3", "#########"] },
+      { n: "Minenfeld", h: 15, g: ["X2X2X2X2X", "2X3X3X3X2", "X3X4X4X3X", "2X3X3X3X2", "X2X2X2X2X"] },
+      { n: "Spirale", h: 280, g: ["333333333", "4.......3", "4.33333.3", "4.3...3.3", "4.3.X.3.3", "4.3...3.3", "4.#####.3"] },
+      { n: "Käfig", h: 90, g: ["#########", "#4444444#", "#4333334#", "#43X.X34#", "#4333334#", "#4444444#", "#.......#"] },
+      { n: "Sanduhr", h: 230, g: ["444444444", ".3333333.", "..22222..", "...1X1...", "..22222..", ".3333333.", "444444444"] },
+      { n: "Wellen", h: 190, g: ["1.1.1.1.1", ".2.2.2.2.", "3.3.3.3.3", ".4.4.4.4.", "3.3.3.3.3", ".2.2.2.2.", "1.1.1.1.1"] },
+      { n: "Bunker", h: 30, g: ["#4#4#4#4#", "#X#X#X#X#", "#3#3#3#3#", "#4#4#4#4#", "#2#2#2#2#", "444444444"] },
+      { n: "Endgegner", h: 320, g: ["#4X4X4X4#", "#4444444#", "#4#4#4#4#", "#3X333X3#", "#4#4#4#4#", "#4444444#", "#4X4X4X4#", "#.2.2.2.#"] },
     ];
     const HC = { 1: ["#6ee7b7", "#10b981"], 2: ["#fde68a", "#f59e0b"], 3: ["#fdba74", "#ea580c"], 4: ["#f9a8d4", "#db2777"] };
     const PU = { W: { c: "#34d399", n: "Schläger größer" }, N: { c: "#f43f5e", n: "Schläger kleiner" }, M: { c: "#60a5fa", n: "Bälle teilen sich" }, G: { c: "#fbbf24", n: "Schläger schießt" }, S: { c: "#a78bfa", n: "Langsamer Ball" }, P: { c: "#fb923c", n: "Feuerball" }, L: { c: "#f472b6", n: "Extra-Leben" } };
@@ -40,7 +50,7 @@
     function newBall() { st.balls.push({ x: st.px, y: PY - R - 1, vx: 0, vy: 0, stuck: true, off: 0, r: R, tr: [] }); }
     function fresh() { st = { mode: "play", t: 0, score: 0, lives: 3, px: W / 2, pwc: 74, parts: [], txt: [], shake: 0, flash: 0, fireT: 0, clear: 0 }; loadLevel(1); }
     function launch() { if (!st || st.mode !== "play") return; st.balls.forEach(b => { if (b.stuck) { b.stuck = false; const a = rnd(-0.35, 0.35), s = speed(); b.vx = Math.sin(a) * s; b.vy = -Math.cos(a) * s; } }); }
-    function over(win) { st.mode = "over"; end(st.score, (win ? "Alle 10 Level geschafft! 🏆 " : "Level " + st.lv + " · ") + st.score + " Punkte"); }
+    function over(win) { st.mode = "over"; end(st.score, (win ? "Alle 20 Level geschafft! 🏆 " : "Level " + st.lv + " · ") + st.score + " Punkte"); }
     S.cv.addEventListener("pointerdown", e => { S.cv.setPointerCapture(e.pointerId); tx = S.pos(e).x; launch(); });
     S.cv.addEventListener("pointermove", e => { if (e.buttons || e.pointerType === "mouse") tx = S.pos(e).x; });
     function drop(b) { if (b.t !== "H" || Math.random() > 0.24) return; const k = pick(POOL); st.caps.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, k }); }
@@ -126,7 +136,7 @@
         }
         st.balls.forEach(b => { b.tr.push({ x: b.x, y: b.y }); if (b.tr.length > 9) b.tr.shift(); if (b.stuck) { b.x = clamp(st.px + b.off, 8, W - 8); b.y = PY - b.r - 1; b.tr.length = 0; } else moveBall(b, dt); });
         if (st.mode === "play") { st.balls = st.balls.filter(b => b.y < H + 20); if (!st.balls.length) loseLife(); }
-        if (st.mode === "clear") { st.clear -= dt; if (st.clear <= 0) { if (st.lv >= 10) { st.mode = "play"; over(true); } else { st.mode = "play"; loadLevel(st.lv + 1); } } }
+        if (st.mode === "clear") { st.clear -= dt; if (st.clear <= 0) { if (st.lv >= LEVELS.length) { st.mode = "play"; over(true); } else { st.mode = "play"; loadLevel(st.lv + 1); } } }
       }
       draw(dt, t / 1000);
     }
@@ -167,10 +177,10 @@
       eff.forEach((e, i) => { const x = 10 + i * 86; c.fillStyle = "#ffffff22"; rr(c, x, H - 18, 78, 9, 4); c.fill(); c.fillStyle = e[2]; rr(c, x, H - 18, 78 * st[e[0]] / e[3], 9, 4); c.fill(); c.fillStyle = "#fff"; c.font = "600 10px " + FONT; c.textAlign = "left"; c.fillText(e[1], x, H - 22); });
       if (st.banner > 0) { c.globalAlpha = Math.min(1, st.banner); c.fillStyle = "#fff"; c.textAlign = "center"; c.font = "700 30px " + FONT; c.fillText("Level " + st.lv, W / 2, 330); c.font = "500 17px " + FONT; c.fillStyle = "#cbd5e1"; c.fillText(LEVELS[st.lv - 1].n, W / 2, 356); c.globalAlpha = 1; }
       if (st.mode === "play" && st.balls.some(b => b.stuck) && st.banner <= 0.6) { c.fillStyle = "#fff"; c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5); c.font = "600 15px " + FONT; c.textAlign = "center"; c.fillText("Antippen zum Starten", W / 2, 450); c.globalAlpha = 1; }
-      S.hud(`Punkte ${st.score}`, `Level ${st.lv}/10 <span style="color:#ff5d8f">${"♥".repeat(Math.max(0, st.lives))}</span>`);
+      S.hud(`Punkte ${st.score}`, `Level ${st.lv}/20 <span style="color:#ff5d8f">${"♥".repeat(Math.max(0, st.lives))}</span>`);
     }
     fresh(); st.mode = "wait"; draw(0, 0);
-    S.overlay("Breakout 2", "Ziehe den Schläger mit dem Finger, tippe zum Starten. Zerstöre alle Steine, fange die Extras und schaffe 10 Level.", "Los geht's", () => { st.mode = "play"; });
+    S.overlay("Breakout 2", "Ziehe den Schläger mit dem Finger, tippe zum Starten. Zerstöre alle Steine, fange die Extras und schaffe 20 Level.", "Los geht's", () => { st.mode = "play"; });
     const stop = frame(update); return () => { stop(); removeEventListener("keydown", kd); removeEventListener("keyup", ku); };
   }
 
@@ -183,10 +193,10 @@
 
   ARCADE.register({
     id: "breakout", name: "Breakout 2", color: "linear-gradient(145deg,#ff7a59,#b8325a)", icon: "🧱", fmt: v => v + " P.",
-    desc: "Steine zerstören, Extras fangen, 10 Level.",
+    desc: "Steine zerstören, Extras fangen, 20 Level.",
     help() {
       return `<h2>🧱 So geht Breakout 2</h2>
-        <p><b>Ziel:</b> Zerstöre alle Steine mit dem Ball und schaffe alle <b>10 Level</b>. Du hast <b>3 Leben</b> ♥.</p>
+        <p><b>Ziel:</b> Zerstöre alle Steine mit dem Ball und schaffe alle <b>20 Level</b>. Du hast <b>3 Leben</b> ♥.</p>
         <h3>Steuerung</h3>
         <p>Ziehe den Finger nach links und rechts, der Schläger folgt. <b>Tippe</b>, um den Ball zu starten. Je weiter außen der Ball den Schläger trifft, desto schräger fliegt er. Am Computer: ◀ ▶ und Leertaste.</p>
         <h3>Steine</h3>
