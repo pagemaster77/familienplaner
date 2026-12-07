@@ -2,9 +2,10 @@
    Zu zweit an einem Handy: Schwarz und Weiss legen abwechselnd Steine.
    Ein Stein muss mindestens einen Stein des Gegners einklemmen (waagerecht, senkrecht oder schraeg), die dann umgedreht werden.
    Wer nicht legen kann, setzt aus. Ist das Brett voll oder kann keiner mehr legen, gewinnt, wer mehr Steine hat.
-   Keine Wertung und keine Spielpunkte: das Handy weiss nicht, wer von beiden spielt. */
+   Wertung nur gegen das Handy: Bei einem Sieg zaehlen die eigenen Steine (33..64) als Ergebnis und Spielpunkte.
+   Zu zweit an einem Handy gibt es keine Wertung, das Handy weiss nicht, wer von beiden spielt. */
 ARCADE.register({
-  id: "reverse", name: "Reverse", icon: "⚫", color: "linear-gradient(145deg,#2a3a5c,#3ecf8e)", noscore: true,
+  id: "reverse", name: "Reverse", icon: "⚫", color: "linear-gradient(145deg,#2a3a5c,#3ecf8e)", fmt: v => v + " Steine",
   desc: "Zu zweit an einem Handy oder gegen das Handy.",
   help() {
     return `<h2>⚫⚪ So geht Reverse</h2>
@@ -16,11 +17,13 @@ ARCADE.register({
       <li>Kannst du nicht legen, setzt du aus und der andere ist nochmal dran.</li></ul>
       <h3>Ende</h3>
       <p>Das Spiel endet, wenn das Brett voll ist oder keiner mehr legen kann. <b>Wer mehr Steine hat, gewinnt.</b></p>
+      <h3>Punkte ⭐</h3>
+      <p>Nur <b>gegen das Handy</b>: Gewinnst du, zählen deine Steine als Ergebnis (33 bis 64) und als Spielpunkte. Zu zweit an einem Handy gibt es keine Punkte.</p>
       <p class="hx-tip">Tipp: Die vier Ecken sind sehr stark, denn sie können nie wieder umgedreht werden.</p>`;
   },
-  start(root) {
+  start(root, api) {
     const N = 8, DIRS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
-    let b, turn, over, last, msg, mode = "p2", depth = 3, timer = 0;
+    let b, turn, over, last, msg, mode = "p2", depth = 3, timer = 0, fin = false, dead = false;
     const inb = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
     // Welche Steine wuerden umgedreht, wenn "p" auf (r,c) legt?
     const flips = (bd, r, c, p) => {
@@ -61,15 +64,15 @@ ARCADE.register({
     function menu() {
       clearTimeout(timer);
       root.innerHTML = `<div class="card rv rvmenu"><h2>⚫⚪ Reverse</h2><div class="sub">Wie möchtest du spielen?</div>
-        <button class="btn" data-m="p2">👥 Zu zweit an einem Handy</button>
-        <div class="sub" style="margin-top:12px">Gegen das Handy (du bist Schwarz):</div>
+        <button class="btn" data-m="p2">👥 Zu zweit an einem Handy <span class="sub">(ohne Wertung)</span></button>
+        <div class="sub" style="margin-top:12px">Gegen das Handy (du bist Schwarz). Bei einem Sieg zählen deine Steine als Punkte:</div>
         <button class="btn ghost" data-m="d1">🙂 Leicht</button><button class="btn ghost" data-m="d3">🤔 Mittel</button><button class="btn ghost" data-m="d5">😈 Schwer</button></div>`;
       root.querySelectorAll("[data-m]").forEach(x => x.onclick = () => { const m = x.dataset.m; mode = m === "p2" ? "p2" : "ai"; depth = m === "p2" ? 3 : +m.slice(1); neu(); });
     }
     function neu() {
       b = Array.from({ length: N }, () => Array(N).fill(0));
       b[3][3] = -1; b[4][4] = -1; b[3][4] = 1; b[4][3] = 1; // 1 = Schwarz, -1 = Weiss
-      turn = 1; over = false; last = null; msg = ""; clearTimeout(timer); draw();
+      turn = 1; over = false; last = null; msg = ""; clearTimeout(timer); fin = false; draw();
     }
     const nm = p => (p === 1 ? "⚫ Schwarz" : "⚪ Weiß") + (mode !== "p2" && p === -1 ? " (Handy)" : "");
     function draw() {
@@ -91,8 +94,12 @@ ARCADE.register({
       else if (moves(b, turn).length) msg = `${nm(next)} muss aussetzen – ${nm(turn)} ist nochmal dran.`;
       else over = true;
       draw(); aiTurn();
+      if (over && mode !== "p2" && !fin) { // Wertung gegen das Handy: Sieg = eigene Steine als Punkte
+        fin = true; const bl = count(1), wh = count(-1), lv = depth === 1 ? "Leicht" : depth === 3 ? "Mittel" : "Schwer";
+        setTimeout(() => { if (!dead) api.finish(bl > wh ? bl : 0, bl > wh ? `Gewonnen! ${bl} : ${wh} (${lv})` : bl === wh ? `Unentschieden ${bl} : ${wh} (${lv})` : `Das Handy gewinnt ${wh} : ${bl} (${lv})`); }, 1400);
+      }
     }
     menu();
-    return () => { over = true; clearTimeout(timer); };
+    return () => { dead = true; over = true; clearTimeout(timer); };
   }
 });

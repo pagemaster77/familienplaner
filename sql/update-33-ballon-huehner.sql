@@ -3,3 +3,5 @@
 --   ballon : Ergebnis 0..200000, Spielpunkte = least(Ergebnis / 50, 300)
 --   huehner: Ergebnis 0..5000,   Spielpunkte = least(Ergebnis / 10, 200)
 -- Eingespielt per Migration "ballon_huehner" in Supabase (ersetzt in der bestehenden Funktion den Schlusszweig "Unbekanntes Spiel").
+-- Nachtrag Update 33 (bereits eingespielt, Migration "reverse_wertung"): Spiel "reverse" in arcade_scores.game erlaubt,
+-- submit_score-Zweig reverse: Ergebnis 33..64 (Sieg gegen das Handy, eigene Steine), Spielpunkte = Ergebnis.

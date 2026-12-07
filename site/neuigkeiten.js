@@ -2,6 +2,9 @@
    Neue Version? -> oben in NEWS einen Eintrag einfügen (neueste zuerst). Der Rest läuft von selbst. */
 
 const NEWS = [
+  { v: "22.62", date: "07.12.2026", items: [
+    "Reverse: Gewinnst du gegen das Handy, zählen deine Steine als Punkte (33 bis 64) und kommen in die Bestenliste. Zu zweit an einem Handy gibt es weiterhin keine Wertung."
+  ] },
   { v: "22.60", date: "07.12.2026", items: [
     "Spielhalle: Drei neue Spiele. 🎈 Ballonjagd (Ballons mit Pfeilen zerteilen), 🐔 Hühnerjagd (60 Sekunden Hühner abschießen) und bei Reverse kannst du jetzt auch gegen das Handy spielen (Leicht, Mittel, Schwer)."
   ] },
