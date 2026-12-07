@@ -2,6 +2,9 @@
    Neue Version? -> oben in NEWS einen Eintrag einfügen (neueste zuerst). Der Rest läuft von selbst. */
 
 const NEWS = [
+  { v: "22.57", date: "07.12.2026", items: [
+    "Spielhalle: Neues Spiel „Code solo“ 🔓. Knacke den Farbcode des Computers allein in 10 Versuchen. Je weniger Versuche, desto mehr Punkte. Die Bestenliste ist außerdem übersichtlicher: oben „Punkte“ oder „Spiele“ wählen, die ersten 3 Plätze sind sichtbar, den Rest klappst du per Pfeil auf."
+  ] },
   { v: "22.45", date: "06.12.2026", items: [
     "Chat: Du kannst jetzt kurze Sprachnachrichten (bis 1 Minute), Fotos und Dateien (bis 5 MB) schicken. Büroklammer = Datei oder Bild, Mikrofon = aufnehmen. Anhänge werden nach 7 Tagen automatisch gelöscht, der Text der Nachricht bleibt."
   ] },

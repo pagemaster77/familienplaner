@@ -5,6 +5,8 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.57: Spielhalle: neues Spiel "Code solo" (codesolo.js, sql/update-31, submit_score-Zweig codesolo: Ergebnis (11-Versuche)*10, Spielpunkte /10). Neuigkeiten-Eintrag angelegt.
+
 ## Version 22.56: Spielhalle: Bestenliste neu geordnet (Umschalter Punkte/Spiele, Woche/Allzeit, Top 3 sichtbar, Rest aufklappbar, Spiele-Uebersicht mit Erstplatziertem je Spiel). Kein Neuigkeiten-Eintrag.
 
 ## Version 22.55: Push-Klick bei offener App: sw.js sucht jetzt das Fenster der Haupt-App (nicht Spielhalle/Wand) und springt dort zum Reiter; ist nur die Spielhalle offen, wird sie zur App umgeleitet. Kein Neuigkeiten-Eintrag.
