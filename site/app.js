@@ -1,7 +1,7 @@
 /* Familienplaner – die ganze App in einer Datei.
    Aufbau: Hilfsfunktionen -> Daten laden -> Ansichten (Bildschirme) -> Aktionen -> Start */
 
-const VERSION = "22.66 (15.12.)";
+const VERSION = "22.67 (15.12.)";
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $app = document.getElementById("app");
 
@@ -798,8 +798,7 @@ function cardChef() {
       <div class="sub">${post ? "Du kannst dein Bild oder deinen Song noch ändern." : "Du bist heute dran! Stell ein Bild und/oder einen Song (YouTube oder Spotify) ein und bekomme <b>5 Punkte</b>."}</div>
       <div class="field"><span>Bild des Tages</span><button type="button" class="btn ghost block" data-act="chefPick">📷 Bild auswählen oder aufnehmen</button></div>
       ${S.chefPhoto ? `<div class="sub">✓ Bild ausgewählt (Vorschau). Anderes Bild? Einfach nochmal oben wählen.</div><img class="chefimg" src="${S.chefPhoto}" alt="Vorschau">` : ""}
-      <label class="field"><span>YouTube-Link (Song des Tages)</span><input id="chefyt" name="yt" placeholder="https://www.youtube.com/watch?v=…" value="${post && post.yt_id ? `https://youtu.be/${post.yt_id}` : ""}"></label>
-      <label class="field"><span>Spotify-Link (Song des Tages, auch möglich)</span><input id="chefsp" name="sp" placeholder="https://open.spotify.com/track/…" value="${post && post.sp ? `https://open.spotify.com/${esc(post.sp)}` : ""}"></label>
+      <label class="field"><span>Song des Tages (YouTube- oder Spotify-Link)</span><input id="chefyt" name="yt" placeholder="Link von YouTube oder Spotify einfügen" value="${post && post.yt_id ? `https://youtu.be/${post.yt_id}` : post && post.sp ? `https://open.spotify.com/${esc(post.sp)}` : ""}"></label>
       <button class="btn block">${post ? "Speichern" : "Einstellen (+5 Punkte)"}</button></form>` : (post ? "" : `<div class="sub">${esc(chef.name)} hat heute noch nichts eingestellt.</div>`);
   return `<div class="card chefcard"><h2>👑 Tages-Chef heute: ${avatar(chef, 30)} ${esc(chef.name)}</h2>${show}${form}
     ${next ? `<div class="sub" style="margin-top:8px">Morgen ist ${esc(next.name)} dran.</div>` : ""}</div>`;
@@ -1407,10 +1406,8 @@ const FORMS = {
     S.editMeal = null; await LOAD.meals(); render();
   },
   async chef(f) {
-    const yt = ytId(f.get("yt")), raw = (f.get("yt") || "").trim();
-    if (raw && !yt) return toast("Das ist kein gültiger YouTube-Link");
-    const spRaw = (f.get("sp") || "").trim(), sp = spId(spRaw);
-    if (spRaw && !sp) return toast("Das ist kein gültiger Spotify-Link (am besten „Teilen → Link kopieren“ bei einem Song)");
+    const raw = (f.get("yt") || "").trim(), sp = spId(raw), yt = sp ? "" : ytId(raw); /* ein Feld: Spotify oder YouTube wird am Link erkannt */
+    if (raw && !yt && !sp) return toast("Das ist kein gültiger Link. Bitte einen YouTube- oder Spotify-Link einfügen (bei Spotify: Teilen → Link kopieren)");
     if (!S.chefPhoto && !yt && !sp) return toast("Bitte ein Bild oder einen Song-Link angeben");
     const { data, error } = await sb.rpc("post_daily", { p_photo: S.chefPhoto || null, p_yt: yt || null, p_sp: sp || null });
     if (error) return toast(error.message);
