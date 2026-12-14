@@ -1,7 +1,7 @@
 /* Familienplaner – die ganze App in einer Datei.
    Aufbau: Hilfsfunktionen -> Daten laden -> Ansichten (Bildschirme) -> Aktionen -> Start */
 
-const VERSION = "22.65 (7.12.)";
+const VERSION = "22.66 (15.12.)";
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $app = document.getElementById("app");
 
@@ -775,6 +775,10 @@ function ytId(s) {
   const m = String(s || "").trim().match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([A-Za-z0-9_-]{11})/) || String(s || "").trim().match(/^([A-Za-z0-9_-]{11})$/);
   return m ? m[1] : "";
 }
+function spId(s) { /* Spotify-Link (auch spotify:track:...) -> "track/<ID>" */
+  const m = String(s || "").trim().match(/(track|album|playlist|episode|show|artist)[\/:]([A-Za-z0-9]{22})/);
+  return m ? m[1] + "/" + m[2] : "";
+}
 const todayPost = () => S.daily.find(p => p.day === dkey(new Date()));
 function ensurePhoto(post) {
   if (!post || !post.has_photo || S.dailyPhoto[post.id] !== undefined) return;
@@ -788,12 +792,14 @@ function cardChef() {
   const post = todayPost(), mine = chef.id === S.me.id; ensurePhoto(post);
   const ph = post && S.dailyPhoto[post.id];
   const show = post ? `${post.has_photo ? (ph ? `<img class="chefimg" src="${ph}" alt="Bild des Tages" data-act="chefPhotoOpen">` : `<div class="sub">Bild wird geladen …</div>`) : ""}
+      ${post.sp ? `<div class="chefsong"><button class="btn" data-act="spPlay" data-v="${esc(post.sp)}">🟢 Song auf Spotify anhören</button></div>` : ""}
       ${post.yt_id ? `<div class="chefsong"><img src="https://i.ytimg.com/vi/${post.yt_id}/hqdefault.jpg" alt=""><button class="btn" data-act="ytPlay" data-v="${post.yt_id}">▶ Song des Tages anhören</button></div>` : ""}` : "";
   const form = mine ? `<form data-form="chef" style="margin-top:10px">
-      <div class="sub">${post ? "Du kannst dein Bild oder deinen Song noch ändern." : "Du bist heute dran! Stell ein Bild und/oder einen YouTube-Song ein und bekomme <b>5 Punkte</b>."}</div>
+      <div class="sub">${post ? "Du kannst dein Bild oder deinen Song noch ändern." : "Du bist heute dran! Stell ein Bild und/oder einen Song (YouTube oder Spotify) ein und bekomme <b>5 Punkte</b>."}</div>
       <div class="field"><span>Bild des Tages</span><button type="button" class="btn ghost block" data-act="chefPick">📷 Bild auswählen oder aufnehmen</button></div>
       ${S.chefPhoto ? `<div class="sub">✓ Bild ausgewählt (Vorschau). Anderes Bild? Einfach nochmal oben wählen.</div><img class="chefimg" src="${S.chefPhoto}" alt="Vorschau">` : ""}
       <label class="field"><span>YouTube-Link (Song des Tages)</span><input id="chefyt" name="yt" placeholder="https://www.youtube.com/watch?v=…" value="${post && post.yt_id ? `https://youtu.be/${post.yt_id}` : ""}"></label>
+      <label class="field"><span>Spotify-Link (Song des Tages, auch möglich)</span><input id="chefsp" name="sp" placeholder="https://open.spotify.com/track/…" value="${post && post.sp ? `https://open.spotify.com/${esc(post.sp)}` : ""}"></label>
       <button class="btn block">${post ? "Speichern" : "Einstellen (+5 Punkte)"}</button></form>` : (post ? "" : `<div class="sub">${esc(chef.name)} hat heute noch nichts eingestellt.</div>`);
   return `<div class="card chefcard"><h2>👑 Tages-Chef heute: ${avatar(chef, 30)} ${esc(chef.name)}</h2>${show}${form}
     ${next ? `<div class="sub" style="margin-top:8px">Morgen ist ${esc(next.name)} dran.</div>` : ""}</div>`;
@@ -1276,6 +1282,12 @@ const ACT = {
     el.innerHTML = `<div class="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${d.v}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><button class="btn">Schließen</button></div>`;
     el.onclick = e => { if (e.target === el || e.target.closest("button")) el.remove(); }; document.body.appendChild(el);
   },
+  spPlay(d) {
+    if (!/^(track|album|playlist|episode|show|artist)\/[A-Za-z0-9]{22}$/.test(d.v)) return;
+    const el = document.createElement("div"); el.className = "overlay-img yt";
+    el.innerHTML = `<div class="ytbox"><iframe src="https://open.spotify.com/embed/${d.v}?utm_source=generator" style="height:152px;aspect-ratio:auto" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe><a class="btn ghost" href="https://open.spotify.com/${d.v}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">In der Spotify-App öffnen</a><button class="btn">Schließen</button></div>`;
+    el.onclick = e => { if (e.target === el || e.target.closest("button")) el.remove(); }; document.body.appendChild(el);
+  },
   async mood(d) {
     const v = d.v === "clear" ? null : d.v; if (v && !MOODS[v]) return;
     if (v === "help" && !confirm("Die Eltern bekommen eine Meldung, dass du reden möchtest. Okay?")) return;
@@ -1397,8 +1409,10 @@ const FORMS = {
   async chef(f) {
     const yt = ytId(f.get("yt")), raw = (f.get("yt") || "").trim();
     if (raw && !yt) return toast("Das ist kein gültiger YouTube-Link");
-    if (!S.chefPhoto && !yt) return toast("Bitte ein Bild oder einen YouTube-Link angeben");
-    const { data, error } = await sb.rpc("post_daily", { p_photo: S.chefPhoto || null, p_yt: yt || null });
+    const spRaw = (f.get("sp") || "").trim(), sp = spId(spRaw);
+    if (spRaw && !sp) return toast("Das ist kein gültiger Spotify-Link (am besten „Teilen → Link kopieren“ bei einem Song)");
+    if (!S.chefPhoto && !yt && !sp) return toast("Bitte ein Bild oder einen Song-Link angeben");
+    const { data, error } = await sb.rpc("post_daily", { p_photo: S.chefPhoto || null, p_yt: yt || null, p_sp: sp || null });
     if (error) return toast(error.message);
     S.chefPhoto = null; S.dailyPhoto = {};
     await Promise.all([LOAD.daily_posts(), LOAD.point_log()]); render();

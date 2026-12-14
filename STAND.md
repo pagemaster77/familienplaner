@@ -5,6 +5,8 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.66: Tages-Chef: Song des Tages auch per Spotify-Link (neue Spalte daily_posts.sp, post_daily mit p_sp, sql/update-35). Neuigkeiten-Eintrag 22.66.
+
 ## Version 22.65: Spielhalle: Breakout hat 20 statt 10 Level (neue Muster 11-20, Tempo steigt bis Level 12 und bleibt dann gleich). Neuigkeiten-Eintrag 22.65.
 
 ## Version 22.64: Spielhalle: Reverse online (jeder am eigenen Handy mit Einladung). Neu: Tabelle reverse_games, Funktionen rv_invite/rv_poll/rv_answer/rv_state/rv_move/rv_forfeit (alle Zuege werden in der Datenbank geprueft), Push-Art "invite" (abwaehlbar), Einladungs-Hinweis in der Spielhalle (sql/update-34). Alte Funktion reverse_win entfernt, "Zu zweit am selben Handy" ohne Wertung. Neuigkeiten-Eintrag 22.64.

@@ -2,6 +2,9 @@
    Neue Version? -> oben in NEWS einen Eintrag einfügen (neueste zuerst). Der Rest läuft von selbst. */
 
 const NEWS = [
+  { v: "22.66", date: "15.12.2026", items: [
+    "Song des Tages: Der Tages-Chef kann jetzt auch einen Spotify-Link einstellen (Song, Album oder Playlist). Alle können ihn direkt in der App anhören."
+  ] },
   { v: "22.65", date: "07.12.2026", items: [
     "Breakout hat jetzt 20 Level statt 10. Die neuen Level 11 bis 20 haben neue Muster wie Herz, Spirale, Käfig und einen zweiten Endgegner."
   ] },
