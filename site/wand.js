@@ -207,10 +207,10 @@ function weekStart() {
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + W.wo * 7);
   return d;
 }
-/* Live-Ansicht: heute steht in der Mitte (3 Tage zurück, 3 Tage voraus). Wischen/Pfeile: Wochen Montag bis Sonntag. */
+/* Live-Ansicht: gestern, heute und die 5 nächsten Tage (so sieht man auch das kommende Wochenende). Wischen/Pfeile: Wochen Montag bis Sonntag. */
 function rangeStart() {
   if (!W.live) return weekStart();
-  const d = startOfDay(new Date()); d.setDate(d.getDate() - 3); return d;
+  const d = startOfDay(new Date()); d.setDate(d.getDate() - 1); return d;
 }
 /* Töne der Wandanzeige (selbst erzeugt, leise). An/Aus im Menü; nachts stumm. */
 const SND = { ctx: null, gain: 8, on: () => store.get("wallSnd") !== "0" };
@@ -304,7 +304,7 @@ function viewCal() {
   const hasShared = Object.values(map).some(l => l.some(e => !known.has(e.owner)));
   const rows = hasShared ? [...people, { id: null, name: "Alle", color: "#6b7488", avatar: "👪" }] : people;
   const todayK = dkey(new Date());
-  let html = `<div class="grid" style="grid-template-columns:minmax(7em,13%) repeat(7,minmax(0,1fr));grid-template-rows:auto repeat(${Math.max(rows.length, 1)},minmax(3.6em,1fr))">`;
+  let html = `<div class="grid" style="grid-template-columns:minmax(7em,13%) repeat(7,minmax(0,1fr));grid-template-rows:auto repeat(${Math.max(rows.length, 1)},minmax(0,1fr))">`;
   html += `<div class="corner">${W.shot ? `<button class="pod" data-shot="1" aria-label="Bild des Tages groß anzeigen"><img src="${W.shot.src}" alt=""><span class="podc">👑 ${esc(((W.data.profiles || []).find(p => p.id === W.data.chef) || {}).name || "Bild des Tages")}</span></button>` : ""}</div>`;
   days.forEach(d => {
     const k = dkey(d); const we = d.getDay() === 0 || d.getDay() === 6; const di = window.dayInfo ? dayInfo(d) : {};
