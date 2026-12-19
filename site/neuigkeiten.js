@@ -2,6 +2,9 @@
    Neue Version? -> oben in NEWS einen Eintrag einfügen (neueste zuerst). Der Rest läuft von selbst. */
 
 const NEWS = [
+  { v: "22.70", date: "19.12.2026", items: [
+    "Neues Spiel in der Spielhalle: Mampfer. Ein Labyrinth, in dem du alle Punkte frisst und Gespenstern ausweichst. Mit großen Punkten kannst du die Gespenster sogar jagen. Mit Bestenliste und Spielpunkten."
+  ] },
   { v: "22.66", date: "15.12.2026", items: [
     "Song des Tages: Der Tages-Chef kann jetzt auch einen Spotify-Link einstellen (Song, Album oder Playlist). Alle können ihn direkt in der App anhören."
   ] },

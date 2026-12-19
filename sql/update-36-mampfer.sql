@@ -1,0 +1,3 @@
+-- Update 36 (bereits eingespielt, Migration "mampfer"): Spielhalle: Mampfer.
+-- arcade_scores_game_check erlaubt jetzt auch 'mampfer'.
+-- submit_score: Zweig mampfer = Ergebnis 0..100000, Spielpunkte = least(Ergebnis / 100, 300); Rekord-Meldung mit Namen "Mampfer".

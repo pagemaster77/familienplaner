@@ -5,6 +5,8 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.70: Spielhalle: neues Spiel "Mampfer" (Labyrinth, Wischen, 3 Leben, Level) mit Bestenliste; Spiel-Kennung mampfer (sql/update-36). Neuigkeiten-Eintrag 22.70.
+
 ## Version 22.69: Breakout Level 13 (Gitter) war nicht schaffbar (Stahlreihen ohne Luecke) -> Luecken eingebaut; alle 20 Level per Pruefskript auf Erreichbarkeit getestet. Kein Neuigkeiten-Eintrag.
 
 ## Version 22.68: Wandanzeige: Kalender nicht mehr scrollbar (alle Personen passen auf den Bildschirm, auch 5 Personen wie bei High Five), Live-Ansicht zeigt gestern bis +5 Tage (also auch das kommende Wochenende). Kein Neuigkeiten-Eintrag.
