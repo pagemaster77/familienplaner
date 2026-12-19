@@ -207,3 +207,7 @@ details.gm[open]{padding-bottom:6px}
 .rvinv{border:2px solid #3ecf8e;text-align:center}
 .rvinv .btns{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}
 .rv .err,.rvmenu .err{color:#ff7b7b;margin:6px 0}
+.dpad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-areas:". u ." "l . r" ". d .";gap:8px;width:min(260px,70%);margin:12px auto 0;touch-action:none}
+.dpad button{height:64px;border-radius:16px;border:1px solid #3a4a78;background:#1b2440;color:#fff;font-size:26px;touch-action:none;-webkit-user-select:none;user-select:none}
+.dpad button:active{background:#3f5bd0}
+.dpad [data-d=u]{grid-area:u}.dpad [data-d=l]{grid-area:l}.dpad [data-d=r]{grid-area:r}.dpad [data-d=d]{grid-area:d}

@@ -1,4 +1,4 @@
-/* Mampfer: ein Labyrinth-Spiel (eigenes Spiel im Stil der alten Punktefresser). Alle Punkte fressen, den Gespenstern ausweichen. */
+/* Mampfi: ein Labyrinth-Spiel (eigenes Spiel im Stil der alten Punktefresser). Alle Punkte fressen, den Gespenstern ausweichen. */
 (() => {
   const { clamp, pick, frame, shell } = KIT;
   const MAZE = [
@@ -25,7 +25,10 @@
   const GCOL = ["#ff5d8f", "#5eead4", "#ffb02e", "#a78bfa"];
 
   function game(box, end) {
-    const S = shell(box, W, H), c = S.c;
+    const pad = `<div class="dpad"><button type="button" data-d="u" aria-label="hoch">▲</button><button type="button" data-d="l" aria-label="links">◀</button><button type="button" data-d="r" aria-label="rechts">▶</button><button type="button" data-d="d" aria-label="runter">▼</button></div>`;
+    const S = shell(box, W, H, pad), c = S.c;
+    const DM = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
+    box.querySelectorAll(".dpad button").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); buf = DM[b.dataset.d]; }));
     S.cv.style.touchAction = "none";
     let g, buf = null;
     const wall = (x, y, ghost) => { if (x < 0 || x >= COLS) return false; if (y < 0 || y >= ROWS) return true; const ch = g.map[y][x]; return ch === "#" || (ch === "-" && !ghost); };
@@ -162,7 +165,7 @@
     const KM = { ArrowRight: [1, 0], d: [1, 0], ArrowLeft: [-1, 0], a: [-1, 0], ArrowDown: [0, 1], s: [0, 1], ArrowUp: [0, -1], w: [0, -1] };
     const kd = e => { if (KM[e.key]) { buf = KM[e.key]; e.preventDefault(); } }; addEventListener("keydown", kd);
     fresh(); g.mode = "wait"; draw();
-    S.overlay("Mampfer", "Wische in die Richtung, in die der Mampfer laufen soll. Friss alle Punkte, aber lass dich nicht von den Gespenstern erwischen!", "Los geht's", () => { g.mode = "play"; });
+    S.overlay("Mampfi", "Tippe auf die Pfeiltasten unten oder wische über das Labyrinth, um Mampfi zu steuern. Friss alle Punkte, aber lass dich nicht von den Gespenstern erwischen!", "Los geht's", () => { g.mode = "play"; });
     const stop = frame(update);
     return () => { stop(); removeEventListener("keydown", kd); };
   }
@@ -174,13 +177,13 @@
   }
 
   ARCADE.register({
-    id: "mampfer", name: "Mampfer", color: "linear-gradient(145deg,#ffd23f,#ff8a3d)", icon: "🟡", fmt: v => v + " P.",
+    id: "mampfer", name: "Mampfi", color: "linear-gradient(145deg,#ffd23f,#ff8a3d)", icon: "🟡", fmt: v => v + " P.",
     desc: "Alle Punkte fressen, Gespenstern ausweichen.",
     help() {
-      return `<h2>🟡 So geht Mampfer</h2>
+      return `<h2>🟡 So geht Mampfi</h2>
         <p><b>Ziel:</b> Friss alle Punkte im Labyrinth, ohne von einem Gespenst berührt zu werden. Du hast <b>3 Leben</b> ♥.</p>
         <h3>Steuerung</h3>
-        <p>Wische mit dem Finger in die Richtung, in die der Mampfer laufen soll. Er läuft dann von allein weiter, bis er an eine Wand kommt. Am Computer: Pfeiltasten.</p>
+        <p>Tippe auf die <b>Pfeiltasten</b> unter dem Labyrinth oder wische mit dem Finger in die gewünschte Richtung. Mampfi läuft dann von allein weiter, bis er an eine Wand kommt. Am Computer: Pfeiltasten oder WASD.</p>
         <h3>So funktioniert es</h3>
         <ul><li>Jeder Punkt gibt 10 Punkte.</li>
         <li>Die <b>großen weißen Punkte</b> machen die Gespenster blau: Jetzt kannst du sie fressen (200, 400, 800, 1600 Punkte hintereinander). Gefressene Gespenster laufen als Augen zurück nach Hause.</li>
