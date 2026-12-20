@@ -1,7 +1,7 @@
 /* Familienplaner – die ganze App in einer Datei.
    Aufbau: Hilfsfunktionen -> Daten laden -> Ansichten (Bildschirme) -> Aktionen -> Start */
 
-const VERSION = "22.74 (20.12.)";
+const VERSION = "22.75 (20.12.)";
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $app = document.getElementById("app");
 
@@ -905,6 +905,8 @@ function viewMeals() {
 /* Wunschliste: jeder sieht die Wünsche der anderen und kann "gekauft" abhaken.
    Der Wünschende sieht den Haken NICHT (das erzwingt die Datenbank, nicht nur die Anzeige). */
 const OCC = ["Geburtstag", "Weihnachten", "Sonstiges"], OCC_IC = { Geburtstag: "🎂", Weihnachten: "🎄", Sonstiges: "🎁" };
+/* Aus eingefuegtem Text (z. B. "Produktname https://share.google/...") den Link herausholen */
+const wishRaw = r => { const t = String(r || "").trim(), m = t.match(/https?:\/\/[^\s<>"']+/i); return m ? m[0] : t; };
 const wishUrl = u => { try { const t = String(u).trim(); if (/\s/.test(t)) return ""; const x = new URL(t); return (x.protocol === "https:" || x.protocol === "http:") && x.hostname.includes(".") ? x.toString() : ""; } catch (_) { return ""; } };
 const wprof = id => prof(id) || S.lprof.find(x => x.id === id);
 function wishRow(w, mine) {
@@ -912,7 +914,7 @@ function wishRow(w, mine) {
   const own = w.family_id === S.me.family_id, can = mine || (S.me.is_admin && own);
   if (can && S.editWish === w.id) return `<div class="row"><form class="grow add" data-form="wishedit" style="flex-wrap:wrap;margin:0">
     <input id="wet-${w.id}" name="title" value="${esc(w.title)}" placeholder="Was wünschst du dir?" required maxlength="120">
-    <input name="url" value="${esc(w.url || "")}" placeholder="Link (optional)" maxlength="600" inputmode="url">
+    <input name="url" value="${esc(w.url || "")}" placeholder="Link (optional)" maxlength="2000" inputmode="url">
     <input class="pt" name="price" value="${esc(w.price || "")}" placeholder="Preis" maxlength="30" style="max-width:90px">
     <select name="occasion" aria-label="Anlass">${OCC.map(o => `<option${o === w.occasion ? " selected" : ""}>${o}</option>`).join("")}</select>
     <input name="note" value="${esc(w.note || "")}" placeholder="Notiz (Größe, Farbe …)" maxlength="300">
@@ -939,7 +941,7 @@ function viewWishes() {
   const others = S.profiles.filter(p => p.id !== S.me.id);
   const form = `<form class="add" data-form="wish" style="flex-wrap:wrap">
     <input id="wt" name="title" placeholder="Was wünschst du dir?" required maxlength="120">
-    <input id="wu" name="url" placeholder="Link (optional)" maxlength="600" inputmode="url">
+    <input id="wu" name="url" placeholder="Link (optional)" maxlength="2000" inputmode="url">
     <input id="wp" class="pt" name="price" placeholder="Preis" maxlength="30" style="max-width:90px">
     <select id="wo" name="occasion" aria-label="Anlass">${OCC.map(o => `<option>${o}</option>`).join("")}</select>
     ${S.me.is_admin ? `<select id="wf" name="owner" aria-label="Für wen"><option value="">für mich</option>${others.map(p => `<option value="${p.id}">für ${esc(p.name)}</option>`).join("")}</select>` : ""}
@@ -1437,15 +1439,15 @@ const FORMS = {
   async shop(f) { await q(sb.from("shopping_items").insert({ family_id: S.me.family_id, title: f.get("title"), amount: f.get("amount") || null })); },
   async wishedit(f) {
     const title = String(f.get("title") || "").trim(); if (!title || !S.editWish) return;
-    const raw = String(f.get("url") || "").trim(), url = raw ? wishUrl(/^https?:\/\//i.test(raw) ? raw : "https://" + raw) : "";
-    if (raw && !url) return toast("Der Link sieht nicht richtig aus");
+    const raw = wishRaw(f.get("url")), url = raw ? wishUrl(/^https?:\/\//i.test(raw) ? raw : "https://" + raw) : "";
+    if (raw && (!url || url.length > 600)) return toast(url ? "Der Link ist zu lang" : "Der Link sieht nicht richtig aus");
     await q(sb.from("wishes").update({ title, url: url || null, price: String(f.get("price") || "").trim() || null, note: String(f.get("note") || "").trim() || null, occasion: OCC.includes(f.get("occasion")) ? f.get("occasion") : "Sonstiges" }).eq("id", S.editWish));
     S.editWish = null; await LOAD.wishes(); render(); toast("Wunsch geändert ✏️");
   },
   async wish(f) {
     const title = String(f.get("title") || "").trim(); if (!title) return;
-    const raw = String(f.get("url") || "").trim(), url = raw ? wishUrl(/^https?:\/\//i.test(raw) ? raw : "https://" + raw) : "";
-    if (raw && !url) return toast("Der Link sieht nicht richtig aus");
+    const raw = wishRaw(f.get("url")), url = raw ? wishUrl(/^https?:\/\//i.test(raw) ? raw : "https://" + raw) : "";
+    if (raw && (!url || url.length > 600)) return toast(url ? "Der Link ist zu lang" : "Der Link sieht nicht richtig aus");
     const owner = S.me.is_admin && f.get("owner") ? f.get("owner") : S.me.id;
     await q(sb.from("wishes").insert({ family_id: S.me.family_id, owner, title, url: url || null, price: String(f.get("price") || "").trim() || null, note: String(f.get("note") || "").trim() || null, occasion: OCC.includes(f.get("occasion")) ? f.get("occasion") : "Sonstiges" }));
     await LOAD.wishes(); render(); toast("Wunsch gespeichert 🎁");
