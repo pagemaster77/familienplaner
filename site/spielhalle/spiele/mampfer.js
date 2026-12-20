@@ -26,6 +26,7 @@
 
   function game(box, end) {
     const pad = `<div class="mpad"><button type="button" data-d="u" aria-label="hoch">▲</button><button type="button" data-d="l" aria-label="links">◀</button><button type="button" data-d="r" aria-label="rechts">▶</button><button type="button" data-d="d" aria-label="runter">▼</button></div>`;
+    box.classList.add("mamp");
     const S = shell(box, W, H, pad), c = S.c;
     const DM = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
     box.querySelectorAll(".mpad button").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); buf = DM[b.dataset.d]; }));
