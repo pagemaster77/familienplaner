@@ -5,6 +5,8 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.72: Mampfi: Pfeiltasten groesser und enger zusammen (alles ohne Scrollen sichtbar). Kein Neuigkeiten-Eintrag.
+
 ## Version 22.71: Spielhalle: Mampfi heisst jetzt so (Anzeigename, Kennung bleibt mampfer) und hat Pfeiltasten unter dem Labyrinth (zusaetzlich zum Wischen). Kein neuer Neuigkeiten-Eintrag (Text 22.70 angepasst).
 
 ## Version 22.70: Spielhalle: neues Spiel "Mampfer" (Labyrinth, Wischen, 3 Leben, Level) mit Bestenliste; Spiel-Kennung mampfer (sql/update-36). Neuigkeiten-Eintrag 22.70.
