@@ -5,6 +5,8 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.76: Spielhalle: Bestenliste startet mit "Spiele" und "Diese Woche"; beim Wechsel zwischen Punkte und Spiele bleibt Woche/Allzeit stehen (vorher sprang es auf Allzeit). Kein Neuigkeiten-Eintrag.
+
 ## Version 22.75: Wunschliste: Link-Feld holt den Link aus eingefuegtem Text heraus (z. B. wenn beim Teilen Produktname plus Link kopiert wird) und erlaubt langen Text. Kein Neuigkeiten-Eintrag.
 
 ## Version 22.74: Mampfi: Labyrinth passt sich der Bildschirmhoehe an, damit alle vier Tasten ganz sichtbar sind. Kein Neuigkeiten-Eintrag.

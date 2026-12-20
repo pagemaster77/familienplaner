@@ -5,7 +5,7 @@ const ARCADE = (() => {
   const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
   const games = [], $ = s => document.querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  let me = null, stopGame = null, S = { tab: null, range: 7, view: "punkte" };
+  let me = null, stopGame = null, S = { tab: null, range: 7, view: "spiele" };
   // Online-Anzeige: curGame = Spiel, das ich gerade spiele (null = nur in der Spielhalle). Ping alle 20 Sek., "online" = Ping jünger als 60 Sek.
   let curGame = null, onlineTimer = 0, L = { last: [], online: [] };
   const ping = () => { if (me && !document.hidden) sb.rpc("arcade_ping", { p_game: curGame }).then(() => {}, () => {}); };
@@ -116,7 +116,7 @@ const ARCADE = (() => {
     $("#n-rank").onclick = () => $("#rank").scrollIntoView({ behavior: "smooth" });
     $("#n-play").onclick = () => $("#spiele").scrollIntoView({ behavior: "smooth" });
     document.querySelectorAll("[data-g]").forEach(x => (x.onclick = () => play(x.dataset.g)));
-    document.querySelectorAll("[data-v]").forEach(x => (x.onclick = () => { S.view = x.dataset.v; S.range = S.view === "spiele" ? 0 : 7; lobby(); }));
+    document.querySelectorAll("[data-v]").forEach(x => (x.onclick = () => { S.view = x.dataset.v; lobby(); }));
     document.querySelectorAll("[data-r]").forEach(x => (x.onclick = () => { S.range = +x.dataset.r; lobby(); }));
   }
 
