@@ -25,10 +25,10 @@
   const GCOL = ["#ff5d8f", "#5eead4", "#ffb02e", "#a78bfa"];
 
   function game(box, end) {
-    const pad = `<div class="dpad"><button type="button" data-d="u" aria-label="hoch">▲</button><button type="button" data-d="l" aria-label="links">◀</button><button type="button" data-d="r" aria-label="rechts">▶</button><button type="button" data-d="d" aria-label="runter">▼</button></div>`;
+    const pad = `<div class="mpad"><button type="button" data-d="u" aria-label="hoch">▲</button><button type="button" data-d="l" aria-label="links">◀</button><button type="button" data-d="r" aria-label="rechts">▶</button><button type="button" data-d="d" aria-label="runter">▼</button></div>`;
     const S = shell(box, W, H, pad), c = S.c;
     const DM = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
-    box.querySelectorAll(".dpad button").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); buf = DM[b.dataset.d]; }));
+    box.querySelectorAll(".mpad button").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); buf = DM[b.dataset.d]; }));
     S.cv.style.touchAction = "none";
     let g, buf = null;
     const wall = (x, y, ghost) => { if (x < 0 || x >= COLS) return false; if (y < 0 || y >= ROWS) return true; const ch = g.map[y][x]; return ch === "#" || (ch === "-" && !ghost); };
