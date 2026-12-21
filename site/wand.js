@@ -207,10 +207,10 @@ function weekStart() {
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + W.wo * 7);
   return d;
 }
-/* Live-Ansicht: gestern, heute und die 5 nächsten Tage (so sieht man auch das kommende Wochenende). Wischen/Pfeile: Wochen Montag bis Sonntag. */
+/* Live-Ansicht: heute steht in der Mitte (3 Tage zurück, 3 Tage voraus). Wischen/Pfeile: Wochen Montag bis Sonntag. */
 function rangeStart() {
   if (!W.live) return weekStart();
-  const d = startOfDay(new Date()); d.setDate(d.getDate() - 1); return d;
+  const d = startOfDay(new Date()); d.setDate(d.getDate() - 3); return d;
 }
 /* Töne der Wandanzeige (selbst erzeugt, leise). An/Aus im Menü; nachts stumm. */
 const SND = { ctx: null, gain: 8, on: () => store.get("wallSnd") !== "0" };
