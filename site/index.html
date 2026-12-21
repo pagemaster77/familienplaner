@@ -10,13 +10,28 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Familie">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="design.css">
+  <style>
+    #splash{position:fixed;inset:0;z-index:99999;background:#050706;display:flex;align-items:center;justify-content:center;transition:opacity .45s ease}
+    #splash.out{opacity:0;pointer-events:none}
+    #splash .lg{position:relative;width:min(70vw,70vh,340px);aspect-ratio:1}
+    #splash img{width:100%;height:100%;display:block;-webkit-mask-image:radial-gradient(circle,#000 62%,transparent 72%);mask-image:radial-gradient(circle,#000 62%,transparent 72%);animation:spPulse 2.4s ease-in-out infinite}
+    #splash svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+    #splash .r1,#splash .r2{fill:none;stroke-linecap:round;stroke-width:1.6;transform-origin:50% 50%}
+    #splash .r1{stroke:#7CFC1E;stroke-dasharray:22 182;animation:spR 1.5s linear infinite;filter:drop-shadow(0 0 1.6px #7CFC1E)}
+    #splash .r2{stroke:#E0914F;stroke-dasharray:22 182;animation:spR 1.5s linear infinite;animation-delay:-.75s;filter:drop-shadow(0 0 1.6px #E0914F)}
+    @keyframes spR{to{transform:rotate(360deg)}}
+    @keyframes spPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
+    @media (prefers-reduced-motion:reduce){#splash .r1,#splash .r2,#splash img{animation:none}}
+  </style>
   <title>Familienplaner</title>
 </head>
 <body>
+  <div id="splash" aria-label="Wird geladen"><div class="lg"><img src="logo.png" alt=""><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="r1" cx="50" cy="50" r="32.2"/><circle class="r2" cx="50" cy="50" r="32.2"/></svg></div></div>
+  <script>setTimeout(function(){var s=document.getElementById("splash");if(s){s.classList.add("out");setTimeout(function(){s.remove()},600)}},9000)</script>
   <div id="app"></div>
   <div id="toast" hidden></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

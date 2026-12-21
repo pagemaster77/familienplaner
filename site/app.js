@@ -1,7 +1,7 @@
 /* Familienplaner – die ganze App in einer Datei.
    Aufbau: Hilfsfunktionen -> Daten laden -> Ansichten (Bildschirme) -> Aktionen -> Start */
 
-const VERSION = "22.78 (21.12.)";
+const VERSION = "22.79 (21.12.)";
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $app = document.getElementById("app");
 
@@ -1656,6 +1656,7 @@ async function start() {
   } catch (_e) { /* egal */ }
   render();
   if (S.user) await loadAll();
+  hideSplash();
   sb.auth.onAuthStateChange(async (ev, session) => {
     if (ev === "PASSWORD_RECOVERY") S.recovery = true;
     const was = S.user?.id; S.user = session?.user || null;
@@ -1665,5 +1666,11 @@ async function start() {
   // Uhr und Kalender auf dem Tablet aktuell halten
   setInterval(() => { const c = document.getElementById("clock"); if (c) c.textContent = fmtTime(new Date()); }, 15000);
   setInterval(() => { if (S.me) loadIcal(false); }, 5 * 60 * 1000);
+}
+/* Ladebildschirm mit dem Logo ausblenden, sobald die App bereit ist (mindestens 1,2 Sekunden sichtbar) */
+const SPLASH_T0 = Date.now();
+function hideSplash() {
+  const s = document.getElementById("splash"); if (!s) return;
+  setTimeout(() => { s.classList.add("out"); setTimeout(() => s.remove(), 600); }, Math.max(0, 1200 - (Date.now() - SPLASH_T0)));
 }
 start();

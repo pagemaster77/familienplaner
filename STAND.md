@@ -5,6 +5,8 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.79: Neues App-Icon (SP-Logo) und Ladebildschirm mit Logo und kreisender Ring-Animation (index.html, icon-*.png, apple-touch-icon.png, favicon.png, logo.png, manifest). Kein Neuigkeiten-Eintrag (Optik).
+
 ## Version 22.78: Wandanzeige: Wetter pro Tag in der Kopfzeile (Gladbeck, open-meteo.com, ohne Schluessel) und Geburtstags-Leiste ueber dem Kalender (naechste 14 Tage, "heute/morgen/in N Tagen"). Kein Neuigkeiten-Eintrag (Wandanzeige).
 
 ## Version 22.77: Wandanzeige: heute steht wieder in der Mitte (3 Tage zurueck, 3 voraus); die Aenderung aus 22.68 (gestern bis +5) ist zurueckgenommen. Kein Neuigkeiten-Eintrag.
