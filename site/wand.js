@@ -207,10 +207,9 @@ function weekStart() {
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + W.wo * 7);
   return d;
 }
-/* Live-Ansicht: heute steht in der Mitte (3 Tage zurück, 3 Tage voraus). Wischen/Pfeile: Wochen Montag bis Sonntag. */
+/* Live-Ansicht: heute steht in der Mitte (3 Tage zurück, 3 Tage voraus). Wischen/Pfeile: jeweils 7 Tage weiter oder zurueck (ohne Luecke). */
 function rangeStart() {
-  if (!W.live) return weekStart();
-  const d = startOfDay(new Date()); d.setDate(d.getDate() - 3); return d;
+  const d = startOfDay(new Date()); d.setDate(d.getDate() - 3 + W.wo * 7); return d; // Blaettern immer in 7-Tage-Schritten ab der Live-Ansicht: keine Tage gehen verloren
 }
 /* Töne der Wandanzeige (selbst erzeugt, leise). An/Aus im Menü; nachts stumm. */
 const SND = { ctx: null, gain: 8, on: () => store.get("wallSnd") !== "0" };
@@ -280,8 +279,7 @@ const wantSaver = () => !!(W.data && W.shot && !nightActive() && (W.saverUntil |
 
 function goCal(dir) { // dir: -1 / +1 = Woche zurück / vor, 0 = heute (Live-Ansicht)
   if (dir === 0) { W.live = true; W.wo = 0; return; }
-  if (W.live) { W.live = false; W.wo = dir; return; }
-  W.wo += dir; if (W.wo === 0) W.live = true;
+  W.wo += dir; W.live = W.wo === 0;
 }
 function isoWeek(d) {
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -434,8 +432,8 @@ function render() {
   if (!W.data) { $w.innerHTML = `<div class="center">Lade …</div>`; return; }
   const now = new Date();
   const mon = rangeStart(); const sun = new Date(mon); sun.setDate(sun.getDate() + 6);
-  const kwOf = W.live ? startOfDay(now) : mon;
-  const range = `KW ${isoWeek(kwOf)} · ${mon.getDate()}.${mon.getMonth() + 1}. – ${sun.getDate()}.${sun.getMonth() + 1}.${sun.getFullYear()}${W.live ? "" : " · Wochenansicht"}`;
+  const kwOf = new Date(+mon + 3 * 864e5); // Kalenderwoche der mittleren Spalte
+  const range = `KW ${isoWeek(kwOf)} · ${mon.getDate()}.${mon.getMonth() + 1}. – ${sun.getDate()}.${sun.getMonth() + 1}.${sun.getFullYear()}${W.live ? "" : " · nicht heute"}`;
   const cur = VIEWS.find(v => v[0] === W.view) || VIEWS[0];
   if (W.badge[W.view]) W.badge[W.view] = 0;
   const nav = W.view === "cal" ? `<button class="btn nav" data-go="prev">‹</button><button class="btn nav" data-go="today">Heute</button><button class="btn nav" data-go="next">›</button>` : "";
