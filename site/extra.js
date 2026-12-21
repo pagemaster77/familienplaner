@@ -5,7 +5,7 @@
 
 /* ---------- Ladebalken beim Start ---------- */
 function viewLoading() {
-  return `<div class="loadwrap"><div class="loadlogo">🏠</div><div class="loadbar"><i></i></div><div class="sub">Einen Moment, die App wird geladen …</div></div>`;
+  return `<div class="loadwrap"><div class="loadlogo"><img src="logo.png" alt="" style="width:120px;height:120px;-webkit-mask-image:radial-gradient(circle,#000 62%,transparent 72%);mask-image:radial-gradient(circle,#000 62%,transparent 72%)"></div><div class="loadbar"><i></i></div><div class="sub">Einen Moment, die App wird geladen …</div></div>`;
 }
 
 /* ---------- Info-Symbol (eingekreistes i) mit kurzer Anleitung ---------- */

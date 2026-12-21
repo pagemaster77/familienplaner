@@ -1,7 +1,7 @@
 /* Familienplaner – die ganze App in einer Datei.
    Aufbau: Hilfsfunktionen -> Daten laden -> Ansichten (Bildschirme) -> Aktionen -> Start */
 
-const VERSION = "22.79 (21.12.)";
+const VERSION = "22.80 (21.12.)";
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $app = document.getElementById("app");
 
@@ -346,7 +346,7 @@ function viewAuth() {
     <button class="link" data-act="backLogin">Zurück zur Anmeldung</button></div>`;
   const login = S.authMode === "login";
   return `<div class="auth">
-    <h1>🏠 Familienplaner</h1>
+    <h1><img src="logo.png" alt="" style="width:84px;height:84px;display:block;margin:0 auto 4px;-webkit-mask-image:radial-gradient(circle,#000 62%,transparent 72%);mask-image:radial-gradient(circle,#000 62%,transparent 72%)">Familienplaner</h1>
     <p>${login ? "Willkommen zurück! Bitte anmelden." : "Neues Konto anlegen."}</p>
     <form data-form="auth">
       <label class="field"><span>E-Mail</span><input id="em" name="email" type="email" autocomplete="email" required></label>
