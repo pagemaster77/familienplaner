@@ -217,3 +217,8 @@ html[data-wt] .foot{color:var(--muted)}
 /* frei gewaehlte Tastenfarbe */
 html[data-bc] .btn{background:var(--btn-c)!important;color:var(--btn-t)!important;border-color:rgba(255,255,255,.35)!important}
 html[data-bc] .btn.on{font-weight:800;box-shadow:0 0 0 .2em var(--btn-t),0 0 .9em .25em var(--btn-c)!important}
+
+.bdbar{background:linear-gradient(90deg,#fff3c4,#ffe0ef);border:1px solid #f0c36a;border-radius:.8em;padding:.35em .8em;margin-bottom:.4em;font-size:1.05em;text-align:center}
+.dayh .wx{font-size:.8em;font-weight:600;color:inherit;white-space:nowrap;margin-top:.1em}
+.dayh .wx i{font-style:normal;font-weight:400;opacity:.75}
+.dayh.today .wx{color:var(--today-text,#fff)}

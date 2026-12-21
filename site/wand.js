@@ -113,7 +113,7 @@ function eventsInRange(from, to) {
   const own = [];
   for (const e of W.data?.events || []) {
     const s0 = new Date(e.starts_at); const len = e.ends_at ? new Date(e.ends_at) - s0 : null; const rec = e.recurrence || "none";
-    const mk = st => ({ title: e.birth_year && st.getFullYear() > e.birth_year ? `${String(e.title).trim()} (${st.getFullYear() - e.birth_year})` : e.title, start: st, end: len ? new Date(+st + len) : null, owner: e.owner, allDay: !!e.all_day });
+    const mk = st => ({ title: e.birth_year && st.getFullYear() > e.birth_year ? `${String(e.title).trim()} (${st.getFullYear() - e.birth_year})` : e.title, start: st, end: len ? new Date(+st + len) : null, owner: e.owner, allDay: !!e.all_day, bd: !!(e.birth_year || (rec === "yearly" && e.all_day)) });
     if (rec === "none") { own.push(mk(s0)); continue; }
     for (let n = 0; n < 1200; n++) {
       let d;
@@ -294,6 +294,25 @@ function chip(e, p) {
   const til = multi ? ` <small>bis ${new Date(+e.end - 1).getDate()}.${new Date(+e.end - 1).getMonth() + 1}.</small>` : "";
   return `<div class="chip" style="--c:${c};--bg-c:${c}22">${e.allDay ? "" : `<b>${fmtTime(e.start)}</b>`}${esc(e.title)}${til}</div>`;
 }
+/* Wetter (Gladbeck) von open-meteo.com: ohne Schluessel, alle 2 Stunden neu. W.wx[datum] = {c: Wettercode, hi, lo, r: Regen-%} */
+const WX_ICON = c => c === 0 ? "☀️" : c <= 2 ? "🌤️" : c === 3 ? "☁️" : c <= 48 ? "🌫️" : c <= 57 ? "🌦️" : c <= 67 ? "🌧️" : c <= 77 ? "🌨️" : c <= 82 ? "🌧️" : c <= 86 ? "🌨️" : "⛈️";
+async function loadWeather() {
+  try {
+    const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=51.57&longitude=6.98&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FBerlin&past_days=7&forecast_days=14");
+    const j = await r.json(), d = j.daily, wx = {};
+    (d.time || []).forEach((t, i) => { wx[t] = { c: d.weather_code[i], hi: Math.round(d.temperature_2m_max[i]), lo: Math.round(d.temperature_2m_min[i]), r: d.precipitation_probability_max[i] }; });
+    W.wx = wx; if (W.data) render();
+  } catch (e) { /* ohne Wetter geht es auch */ }
+}
+loadWeather(); setInterval(loadWeather, 2 * 3600 * 1000);
+/* Geburtstage der naechsten 14 Tage als schmale Leiste ueber dem Kalender */
+function bdBar() {
+  const t0 = startOfDay(new Date()), t1 = new Date(+t0 + 14 * 864e5);
+  const l = eventsInRange(t0, t1).filter(e => e.bd).sort((a, b) => a.start - b.start).slice(0, 3);
+  if (!l.length) return "";
+  const part = e => { const n = Math.round((startOfDay(e.start) - t0) / 864e5); return `<b>${esc(e.title)}</b> ${n === 0 ? "heute 🎉" : n === 1 ? "morgen" : "in " + n + " Tagen"}`; };
+  return `<div class="bdbar">🎂 ${l.map(part).join(" &nbsp;·&nbsp; ")}</div>`;
+}
 function viewCal() {
   const mon = rangeStart();
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(d.getDate() + i); return d; });
@@ -304,11 +323,11 @@ function viewCal() {
   const hasShared = Object.values(map).some(l => l.some(e => !known.has(e.owner)));
   const rows = hasShared ? [...people, { id: null, name: "Alle", color: "#6b7488", avatar: "👪" }] : people;
   const todayK = dkey(new Date());
-  let html = `<div class="grid" style="grid-template-columns:minmax(7em,13%) repeat(7,minmax(0,1fr));grid-template-rows:auto repeat(${Math.max(rows.length, 1)},minmax(0,1fr))">`;
+  let html = bdBar() + `<div class="grid" style="grid-template-columns:minmax(7em,13%) repeat(7,minmax(0,1fr));grid-template-rows:auto repeat(${Math.max(rows.length, 1)},minmax(0,1fr))">`;
   html += `<div class="corner">${W.shot ? `<button class="pod" data-shot="1" aria-label="Bild des Tages groß anzeigen"><img src="${W.shot.src}" alt=""><span class="podc">👑 ${esc(((W.data.profiles || []).find(p => p.id === W.data.chef) || {}).name || "Bild des Tages")}</span></button>` : ""}</div>`;
   days.forEach(d => {
     const k = dkey(d); const we = d.getDay() === 0 || d.getDay() === 6; const di = window.dayInfo ? dayInfo(d) : {};
-    html += `<div class="dayh${k === todayK ? " today" : ""}${k < todayK ? " past" : ""}${we ? " we" : ""}${di.holiday ? " hol" : di.ferien ? " fer" : ""}"><span class="wd">${DAYS[d.getDay()]}</span><b class="dn">${d.getDate()}</b><small>${d.toLocaleDateString("de-DE", { month: "short" })}</small>${di.holiday ? `<small class="hn">${esc(di.holiday)}</small>` : ""}</div>`;
+    html += `<div class="dayh${k === todayK ? " today" : ""}${k < todayK ? " past" : ""}${we ? " we" : ""}${di.holiday ? " hol" : di.ferien ? " fer" : ""}"><span class="wd">${DAYS[d.getDay()]}</span><b class="dn">${d.getDate()}</b><small>${d.toLocaleDateString("de-DE", { month: "short" })}</small>${di.holiday ? `<small class="hn">${esc(di.holiday)}</small>` : ""}${(() => { const w = W.wx && W.wx[k]; return w ? `<small class="wx">${WX_ICON(w.c)} ${w.hi}°<i>/${w.lo}°</i>${w.r >= 40 ? ` <i>💧${w.r}%</i>` : ""}</small>` : ""; })()}</div>`;
   });
   for (const p of rows) {
     html += `<div class="person">${avatar(p)}<span class="pn">${esc(p.name)}</span></div>`;
