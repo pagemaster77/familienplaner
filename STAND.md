@@ -5,6 +5,7 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.82: Wandanzeige fragt wieder alle 15 Sekunden nach (vorher 60 s wegen Datenlimit; jetzt Supabase Pro). Bei unveraenderten Daten kommt weiter nur {same:true}. Kein Neuigkeiten-Eintrag.
 ## Version 22.81: Wandanzeige: Blaettern geht in 7-Tage-Schritten ab der Live-Ansicht (vorher fehlten Tage: Live bis 24., naechste Seite ab 28.). Kein Neuigkeiten-Eintrag.
 
 ## Version 22.80: Haus-Symbol in der App (Ladeansicht und Anmeldeseite) durch das Logo ersetzt. Kein Neuigkeiten-Eintrag.
