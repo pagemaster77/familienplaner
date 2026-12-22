@@ -1,0 +1,4 @@
+-- 22.12.: Chat "Alle" schickt Push auch an die verbundenen Familien.
+-- In notify_push() (Trigger auf messages) wird bei scope = 'all' zusaetzlich je verbundener Familie
+-- (family_links) push-send aufgerufen (tab 'chat'). Angewendet als Migration "chat_alle_push".
+-- Die Funktion wurde per pg_get_functiondef + replace ergaenzt; Marker-Kommentar "chat_alle_push" im Funktionstext.

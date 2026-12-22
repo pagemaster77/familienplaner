@@ -33,9 +33,10 @@ Deno.serve(async (req: Request) => {
     await Promise.all((subs ?? []).filter((s: any) => s.prefs?.[kind] !== false).map(async (s: any) => {
       try {
         // urgency high: sonst darf Android im Energiesparmodus (Doze) die Meldung zurueckhalten, bis die App geoeffnet wird
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3600, urgency: "high" });
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400, urgency: "high" });
         sent++;
       } catch (e: any) {
+        console.error("push-fehler", kind, s.user_id, e?.statusCode, String(e?.body ?? e).slice(0, 120)); // sichtbar in den Supabase-Protokollen
         if (e?.statusCode === 404 || e?.statusCode === 410) await db.from("push_subs").delete().eq("id", s.id);
       }
     }));
