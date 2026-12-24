@@ -5,6 +5,7 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.83: Spiele-Testseite: neues Spiel Minigolf (9 Bahnen mit Wand, Sand, Wasser, Bumpern und beweglicher Schranke; Ziehen wie bei einer Steinschleuder; Bestwert = wenigste Schlaege, nur auf dem Geraet). Alle Bahnen per Suchlauf als loesbar geprueft. Nicht in der Spielhalle. Kein Neuigkeiten-Eintrag.
 ## Push (22.12.): Chat "Alle" schickt jetzt auch Push an verbundene Familien (Migration chat_alle_push, sql/update-37). Vorher bekam nur die eigene Familie des Absenders eine Meldung. push-send: Aufbewahrung 1 Tag statt 1 Stunde (TTL 86400), Sendefehler stehen als "push-fehler" in den Supabase-Protokollen. Funktion in Supabase neu veroeffentlicht. Keine App-Aenderung, kein Neuigkeiten-Eintrag.
 ## Version 22.82: Wandanzeige fragt wieder alle 15 Sekunden nach (vorher 60 s wegen Datenlimit; jetzt Supabase Pro). Bei unveraenderten Daten kommt weiter nur {same:true}. Kein Neuigkeiten-Eintrag.
 ## Version 22.81: Wandanzeige: Blaettern geht in 7-Tage-Schritten ab der Live-Ansicht (vorher fehlten Tage: Live bis 24., naechste Seite ab 28.). Kein Neuigkeiten-Eintrag.
