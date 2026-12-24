@@ -523,37 +523,39 @@ function breakout(box) {
 /* ================= Minigolf ================= */
 function golf(box) {
   const tools = `<button class="mini" id="nw" type="button">Neues Spiel</button><p class="msg" id="gm"></p>`;
-  const S = shell(box, 360, 520, tools), c = S.c, W = 360, H = 520, BR = 7, MAXP = 110, MAXS = 8;
+  const S = shell(box, 360, 520, tools), c = S.c, W = 360, H = 520, BR = 7, MAXP = 58, MAXS = 8, SPD = 16;
   const R = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
   const HOLES = [
-    { n: "Gerade", par: 2, tee: [180, 450], cup: [180, 100], out: R(100, 50, 160, 440) },
-    { n: "Der Klotz", par: 3, tee: [180, 455], cup: [180, 100], out: R(40, 50, 280, 440), walls: [R(130, 240, 100, 24)] },
-    { n: "Um die Ecke", par: 3, tee: [85, 450], cup: [270, 135], out: [[40, 60], [320, 60], [320, 210], [130, 210], [130, 490], [40, 490]] },
-    { n: "Die Brücke", par: 3, tee: [180, 455], cup: [180, 100], out: R(40, 50, 280, 440), water: [[40, 230, 110, 70], [210, 230, 110, 70]] },
-    { n: "Sandkasten", par: 3, tee: [270, 455], cup: [100, 100], out: R(40, 50, 280, 440), sand: [[40, 170, 200, 110]], walls: [R(240, 170, 16, 110)] },
-    { n: "Flipper", par: 3, tee: [180, 455], cup: [180, 95], out: R(40, 50, 280, 440), bump: [[120, 230, 18], [240, 230, 18], [180, 160, 18], [120, 340, 18], [240, 340, 18]] },
-    { n: "Die Schranke", par: 3, tee: [180, 455], cup: [180, 95], out: R(70, 50, 220, 440), walls: [R(70, 250, 60, 16), R(230, 250, 60, 16)], mv: [{ y: 250, w: 60, h: 16, x0: 130, x1: 160, sp: 1.6 }] },
-    { n: "Zickzack", par: 4, tee: [270, 455], cup: [90, 100], out: R(40, 50, 280, 440), walls: [R(40, 190, 200, 16), R(120, 330, 200, 16)] },
-    { n: "Finale", par: 4, tee: [90, 455], cup: [270, 95], out: R(40, 50, 280, 440), walls: [R(130, 200, 16, 110)], water: [[40, 260, 90, 50]], sand: [[200, 150, 120, 100]], bump: [[170, 370, 16], [260, 390, 16]] }
+    { n: "Gerade", par: 2, tee: [180, 450], cup: [180, 100], out: R(100, 50, 160, 440), mv: [{ y: 290, w: 50, h: 14, x0: 106, x1: 204, sp: 1.3 }], boost: [{ x: 100, y: 390, w: 160, h: 30, a: -90 }] },
+    { n: "Der Klotz", par: 3, tee: [180, 455], cup: [180, 100], out: R(40, 50, 280, 440), walls: [R(130, 240, 100, 24)], spin: [{ x: 90, y: 370, r: 42, sp: 2.2 }, { x: 270, y: 370, r: 42, sp: -2.2 }] },
+    { n: "Um die Ecke", par: 3, tee: [85, 450], cup: [270, 135], out: [[40, 60], [320, 60], [320, 210], [130, 210], [130, 490], [40, 490]], spin: [{ x: 200, y: 135, r: 34, sp: 2.4 }], boost: [{ x: 40, y: 340, w: 90, h: 30, a: -90 }] },
+    { n: "Die Brücke", par: 3, tee: [180, 455], cup: [180, 100], out: R(40, 50, 280, 440), water: [[40, 230, 110, 70], [210, 230, 110, 70]], mv: [{ y: 380, w: 44, h: 14, x0: 50, x1: 266, sp: 1.1 }], spin: [{ x: 180, y: 160, r: 32, sp: 2.6 }] },
+    { n: "Sandkasten", par: 3, tee: [270, 455], cup: [100, 100], out: R(40, 50, 280, 440), sand: [[40, 170, 200, 110]], walls: [R(240, 170, 16, 110)], mv: [{ y: 225, w: 30, h: 12, x0: 258, x1: 290, sp: 2.2 }], spin: [{ x: 190, y: 110, r: 30, sp: -2.3 }] },
+    { n: "Flipper", par: 3, tee: [180, 455], cup: [180, 95], out: R(40, 50, 280, 440), bump: [[120, 230, 18], [240, 230, 18], [180, 160, 18], [120, 330, 18], [240, 330, 18]], mv: [{ y: 400, w: 44, h: 14, x0: 50, x1: 266, sp: 1.4 }], portal: [{ a: [68, 150], b: [292, 400] }] },
+    { n: "Die Schranke", par: 3, tee: [180, 455], cup: [180, 95], out: R(70, 50, 220, 440), walls: [R(70, 250, 60, 16), R(230, 250, 60, 16)], mv: [{ y: 250, w: 60, h: 16, x0: 130, x1: 170, sp: 1.8 }, { y: 150, w: 44, h: 14, x0: 76, x1: 240, sp: 1.2 }], spin: [{ x: 120, y: 360, r: 36, sp: 2 }, { x: 240, y: 360, r: 36, sp: -2 }] },
+    { n: "Zickzack", par: 4, tee: [270, 455], cup: [90, 100], out: R(40, 50, 280, 440), walls: [R(40, 190, 200, 16), R(120, 330, 200, 16)], mv: [{ y: 255, w: 44, h: 14, x0: 50, x1: 270, sp: 1.3 }], spin: [{ x: 220, y: 120, r: 30, sp: 2.4 }], boost: [{ x: 250, y: 380, w: 70, h: 28, a: -90 }] },
+    { n: "Finale", par: 4, tee: [90, 455], cup: [270, 95], out: R(40, 50, 280, 440), walls: [R(130, 200, 16, 110)], water: [[40, 260, 90, 50]], sand: [[200, 150, 120, 100]], bump: [[170, 370, 16], [260, 390, 16]], mv: [{ y: 425, w: 50, h: 14, x0: 60, x1: 250, sp: 1.5 }], spin: [{ x: 240, y: 300, r: 32, sp: 2.5 }], portal: [{ a: [66, 120], b: [296, 330] }] }
   ];
+
   const inR = (r, x, y) => x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3];
   let st, hole, segs, best = +store.get("arc_golf") || 0, drag = null;
   const polyEdges = (p, out) => { for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; out.push([a[0], a[1], b[0], b[1]]); } };
   function loadHole(i) {
-    st.i = i; hole = HOLES[i]; st.strokes = 0; st.x = hole.tee[0]; st.y = hole.tee[1]; st.vx = st.vy = 0; st.last = { x: st.x, y: st.y }; st.mode = "aim"; st.sink = 0; st.msg = ""; st.msgT = 0; st.banner = 1.6; st.t = 0;
+    st.i = i; hole = HOLES[i]; st.strokes = 0; st.x = hole.tee[0]; st.y = hole.tee[1]; st.vx = st.vy = 0; st.last = { x: st.x, y: st.y }; st.mode = "aim"; st.sink = 0; st.msg = ""; st.msgT = 0; st.banner = 1.6; st.trail = []; st.pc = 0;
     segs = []; polyEdges(hole.out, segs); (hole.walls || []).forEach(p => polyEdges(p, segs)); hole.nseg = segs.length;
   }
-  function fresh() { st = { scores: [], t: 0, parts: [] }; loadHole(0); S.hud("", ""); }
+  function fresh() { st = { scores: [], t: 0, parts: [], trail: [] }; loadHole(0); S.hud("", ""); }
   const mvRects = () => (hole.mv || []).map(m => { const x = m.x0 + (m.x1 - m.x0) * (0.5 + 0.5 * Math.sin(st.t * m.sp)); return [x, m.y, m.w, m.h]; });
-  function allSegs() { const a = segs.slice(0, hole.nseg); mvRects().forEach(r => polyEdges(R(...r), a)); return a; }
+  const spinSegs = () => (hole.spin || []).map(w => { const a = st.t * w.sp; return [[w.x + Math.cos(a) * w.r, w.y + Math.sin(a) * w.r, w.x - Math.cos(a) * w.r, w.y - Math.sin(a) * w.r], [w.x - Math.sin(a) * w.r, w.y + Math.cos(a) * w.r, w.x + Math.sin(a) * w.r, w.y - Math.cos(a) * w.r]]; }).flat();
+  function allSegs() { const a = segs.slice(0, hole.nseg); mvRects().forEach(r => polyEdges(R(...r), a)); spinSegs().forEach(q => a.push(q)); return a; }
   const speed = () => Math.hypot(st.vx, st.vy);
-  function shoot(dx, dy, len) { const p = Math.min(len, MAXP), s = p * 7.5, l = Math.hypot(dx, dy); st.last = { x: st.x, y: st.y }; st.vx = dx / l * s; st.vy = dy / l * s; st.strokes++; st.mode = "roll"; }
+  function shoot(dx, dy, len) { const p = Math.min(len, MAXP), s = p * SPD, l = Math.hypot(dx, dy); st.last = { x: st.x, y: st.y }; st.vx = dx / l * s; st.vy = dy / l * s; st.strokes++; st.mode = "roll"; }
   function note(t) { st.msg = t; st.msgT = 1.4; }
   function hit(ax, ay, bx, by) { // Ball gegen eine Wand
     const ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey, t = clamp(((st.x - ax) * ex + (st.y - ay) * ey) / l2, 0, 1), px = ax + ex * t, py = ay + ey * t;
     let nx = st.x - px, ny = st.y - py, d = Math.hypot(nx, ny); const lim = BR + 2;
     if (d >= lim) return; if (d < 0.001) { nx = -ey; ny = ex; d = Math.hypot(nx, ny); } nx /= d; ny /= d;
-    st.x = px + nx * lim; st.y = py + ny * lim; const vn = st.vx * nx + st.vy * ny; if (vn < 0) { st.vx -= 1.82 * vn * nx; st.vy -= 1.82 * vn * ny; st.bounce = Math.min(1, -vn / 300); }
+    st.x = px + nx * lim; st.y = py + ny * lim; const vn = st.vx * nx + st.vy * ny; if (vn < 0) { st.vx -= 1.82 * vn * nx; st.vy -= 1.82 * vn * ny; if (-vn > 120) burst(st.parts, px, py, "#fde68a", 5, 90); }
   }
   function roll(dt) {
     const sp0 = speed(), n = clamp(Math.ceil(sp0 * dt / 3), 1, 40), h = dt / n, sg = allSegs();
@@ -562,11 +564,14 @@ function golf(box) {
       const f = Math.exp(-(sand ? 5.5 : 1.5) * h); st.vx *= f; st.vy *= f;
       st.x += st.vx * h; st.y += st.vy * h;
       for (const s of sg) hit(s[0], s[1], s[2], s[3]);
+      for (const bp of hole.boost || []) if (inR([bp.x, bp.y, bp.w, bp.h], st.x, st.y)) { const a = bp.a / 57.2958; st.vx += Math.cos(a) * 1500 * h; st.vy += Math.sin(a) * 1500 * h; const q = speed(); if (q > 760) { st.vx *= 760 / q; st.vy *= 760 / q; } }
+      st.pc = Math.max(0, (st.pc || 0) - h);
+      for (const pt of hole.portal || []) if (!st.pc) for (const [A, B] of [[pt.a, pt.b], [pt.b, pt.a]]) if (Math.hypot(st.x - A[0], st.y - A[1]) < 12) { burst(st.parts, A[0], A[1], "#c084fc", 14, 140); st.x = B[0]; st.y = B[1]; st.pc = 0.6; burst(st.parts, B[0], B[1], "#fb923c", 14, 140); break; }
       for (const b of hole.bump || []) { const dx = st.x - b[0], dy = st.y - b[1], d = Math.hypot(dx, dy), lim = b[2] + BR; if (d < lim) { const nx = dx / d, ny = dy / d; st.x = b[0] + nx * lim; st.y = b[1] + ny * lim; const vn = st.vx * nx + st.vy * ny; if (vn < 0) { st.vx -= 2 * vn * nx; st.vy -= 2 * vn * ny; } const s = Math.max(speed(), 330); const q = speed() || 1; st.vx *= s / q; st.vy *= s / q; st.kick = 0.25; burst(st.parts, b[0] + nx * b[2], b[1] + ny * b[2], "#ffd166", 8, 120); } }
       if ((hole.water || []).some(r => inR(r, st.x, st.y))) { burst(st.parts, st.x, st.y, "#7dd3fc", 18, 150); st.strokes++; st.x = st.last.x; st.y = st.last.y; st.vx = st.vy = 0; st.mode = "aim"; note("Wasser! +1 Schlag"); return; }
       const dx = hole.cup[0] - st.x, dy = hole.cup[1] - st.y, d = Math.hypot(dx, dy), sp = speed();
       if (d < 22 && sp < 260 && d > 1) { st.vx += dx / d * 520 * h; st.vy += dy / d * 520 * h; }
-      if (d < 9 && sp < 340) { st.mode = "sink"; st.sink = 0; st.vx = st.vy = 0; return; }
+      if (d < 9 && sp < 340) { st.mode = "sink"; st.sink = 0; st.vx = st.vy = 0; for (const col of ["#fde047", "#f472b6", "#4ade80", "#60a5fa"]) burst(st.parts, hole.cup[0], hole.cup[1], col, 10, 220); return; }
       if (st.x < -20 || st.x > W + 20 || st.y < -20 || st.y > H + 20) { st.x = st.last.x; st.y = st.last.y; st.vx = st.vy = 0; st.mode = "aim"; note("Raus! Zurück an den Start"); return; }
     }
     if (speed() < 9) { st.vx = st.vy = 0; st.mode = "aim"; if (st.strokes >= MAXS) finish(true); }
@@ -586,17 +591,18 @@ function golf(box) {
   }
   S.cv.addEventListener("pointerdown", e => { if (st.mode !== "aim") return; S.cv.setPointerCapture(e.pointerId); const p = S.pos(e); drag = { x0: p.x, y0: p.y, x: p.x, y: p.y }; });
   S.cv.addEventListener("pointermove", e => { if (!drag) return; const p = S.pos(e); drag.x = p.x; drag.y = p.y; });
-  const up = () => { if (!drag) return; const dx = drag.x0 - drag.x, dy = drag.y0 - drag.y, len = Math.hypot(dx, dy); drag = null; if (st.mode === "aim" && len > 10) shoot(dx, dy, len); };
+  const up = () => { if (!drag) return; const dx = drag.x0 - drag.x, dy = drag.y0 - drag.y, len = Math.hypot(dx, dy); drag = null; if (st.mode === "aim" && len > 6) shoot(dx, dy, len); };
   S.cv.addEventListener("pointerup", up); S.cv.addEventListener("pointercancel", () => { drag = null; });
   box.querySelector("#nw").onclick = () => { fresh(); };
-  st = { parts: [] };
+  st = { parts: [], trail: [] };
   function update(dt, tm) {
-    if (st.mode === "roll") roll(dt);
+    if (st.mode === "roll") { roll(dt); st.trail.push({ x: st.x, y: st.y }); if (st.trail.length > 14) st.trail.shift(); } else if (st.trail.length) st.trail.shift();
     if (st.mode !== "wait") st.t += dt;
     if (st.mode === "sink") { st.sink += dt; if (st.sink > 0.5) finish(false); }
     st.banner = Math.max(0, st.banner - dt); st.msgT = Math.max(0, st.msgT - dt); st.kick = Math.max(0, (st.kick || 0) - dt);
     draw(dt, tm / 1000);
   }
+  const t0 = w => st.t * w.sp;
   function draw(dt, t) {
     c.fillStyle = "#0f3d2a"; c.fillRect(0, 0, W, H);
     c.fillStyle = "#14532d"; for (let y = 0; y < H; y += 28) for (let x = (y / 28 % 2) * 14; x < W; x += 28) c.fillRect(x, y, 2, 2);
@@ -607,15 +613,23 @@ function golf(box) {
     (hole.sand || []).forEach(r => { c.fillStyle = "#e9d28a"; c.fillRect(r[0], r[1], r[2], r[3]); c.fillStyle = "#c9b066"; for (let i = 0; i < r[2] * r[3] / 220; i++) { const px = r[0] + ((i * 37) % r[2]), py = r[1] + ((i * 53) % r[3]); c.fillRect(px, py, 2, 2); } });
     (hole.water || []).forEach(r => { const wg = c.createLinearGradient(0, r[1], 0, r[1] + r[3]); wg.addColorStop(0, "#38bdf8"); wg.addColorStop(1, "#0369a1"); c.fillStyle = wg; c.fillRect(r[0], r[1], r[2], r[3]); c.strokeStyle = "#ffffff77"; c.lineWidth = 1.5; for (let yy = r[1] + 10; yy < r[1] + r[3]; yy += 16) { c.beginPath(); for (let xx = r[0]; xx <= r[0] + r[2]; xx += 6) c.lineTo(xx, yy + Math.sin(xx * 0.2 + t * 2 + yy) * 2); c.stroke(); } });
     c.restore();
+    // Beschleunigungsstreifen
+    (hole.boost || []).forEach(b => { c.save(); c.beginPath(); c.rect(b.x, b.y, b.w, b.h); c.clip(); c.fillStyle = "#0e7490aa"; c.fillRect(b.x, b.y, b.w, b.h); c.translate(b.x + b.w / 2, b.y + b.h / 2); c.rotate(b.a / 57.2958); const L = Math.max(b.w, b.h); c.strokeStyle = "#a5f3fc"; c.lineWidth = 3; for (let i = -4; i < 5; i++) { const x = ((i * 18 + t * 70) % 80) - 40; c.beginPath(); c.moveTo(x - 5, -9); c.lineTo(x + 3, 0); c.lineTo(x - 5, 9); c.stroke(); } c.restore(); });
+    // Teleporter
+    (hole.portal || []).forEach(p => [[p.a, "#c084fc"], [p.b, "#fb923c"]].forEach(([q, col]) => { c.fillStyle = "#0a0a1acc"; c.beginPath(); c.arc(q[0], q[1], 13, 0, TAU); c.fill(); c.strokeStyle = col; c.lineWidth = 3; c.shadowColor = col; c.shadowBlur = 12; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(q[0], q[1], 5 + i * 3.5, t * 4 + i * 2, t * 4 + i * 2 + 3.2); c.stroke(); } c.shadowBlur = 0; }));
     // Loch + Fahne
-    const [cx, cy] = hole.cup; c.fillStyle = "#06150d"; c.beginPath(); c.arc(cx, cy, 10, 0, TAU); c.fill(); c.strokeStyle = "#ffffff55"; c.lineWidth = 1.5; c.stroke();
+    const [cx, cy] = hole.cup; c.fillStyle = "#fde04755"; c.beginPath(); c.arc(cx, cy, 14 + 2 * Math.sin(t * 4), 0, TAU); c.fill(); c.fillStyle = "#06150d"; c.beginPath(); c.arc(cx, cy, 10, 0, TAU); c.fill(); c.strokeStyle = "#ffffff55"; c.lineWidth = 1.5; c.stroke();
     c.fillStyle = "#ffffff33"; c.beginPath(); c.arc(hole.tee[0], hole.tee[1], 12, 0, TAU); c.fill();
     // Hindernisse und Wände
     (hole.walls || []).forEach(p => { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fillStyle = "#a16207"; c.fill(); c.strokeStyle = "#713f12"; c.lineWidth = 3; c.stroke(); c.fillStyle = "#ffffff30"; c.fillRect(p[0][0] + 2, p[0][1] + 2, p[1][0] - p[0][0] - 4, 3); });
     mvRects().forEach(r => { c.fillStyle = "#ef4444"; rr(c, r[0], r[1], r[2], r[3], 4); c.fill(); c.strokeStyle = "#7f1d1d"; c.lineWidth = 2; c.stroke(); c.fillStyle = "#fff"; for (let i = 0; i < 3; i++) c.fillRect(r[0] + 8 + i * 20, r[1] + 5, 9, 6); });
-    (hole.bump || []).forEach(b => { const k = st.kick > 0 ? 1.12 : 1; c.shadowColor = "#ffd166"; c.shadowBlur = 10; const bg = c.createRadialGradient(b[0] - 5, b[1] - 5, 2, b[0], b[1], b[2] * k); bg.addColorStop(0, "#fff"); bg.addColorStop(0.35, "#fb7185"); bg.addColorStop(1, "#9f1239"); c.fillStyle = bg; c.beginPath(); c.arc(b[0], b[1], b[2] * k, 0, TAU); c.fill(); c.shadowBlur = 0; });
+    (hole.bump || []).forEach(b => { const k = (st.kick > 0 ? 1.12 : 1) + 0.04 * Math.sin(t * 5 + b[0]); c.shadowColor = "#ffd166"; c.shadowBlur = 10; const bg = c.createRadialGradient(b[0] - 5, b[1] - 5, 2, b[0], b[1], b[2] * k); bg.addColorStop(0, "#fff"); bg.addColorStop(0.35, "#fb7185"); bg.addColorStop(1, "#9f1239"); c.fillStyle = bg; c.beginPath(); c.arc(b[0], b[1], b[2] * k, 0, TAU); c.fill(); c.shadowBlur = 0; });
     c.beginPath(); hole.out.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.strokeStyle = "#8b5a2b"; c.lineWidth = 6; c.lineJoin = "round"; c.stroke(); c.strokeStyle = "#c68642"; c.lineWidth = 2; c.stroke();
-    c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx, cy - 34); c.strokeStyle = "#f1f5f9"; c.lineWidth = 2; c.stroke(); c.fillStyle = "#ef4444"; c.beginPath(); c.moveTo(cx, cy - 34); c.lineTo(cx + 18, cy - 28); c.lineTo(cx, cy - 22); c.fill();
+    c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx, cy - 34); c.strokeStyle = "#f1f5f9"; c.lineWidth = 2; c.stroke(); c.fillStyle = "#ef4444"; const wv = Math.sin(t * 6) * 3; c.beginPath(); c.moveTo(cx, cy - 34); c.quadraticCurveTo(cx + 9, cy - 31 + wv, cx + 18 + wv, cy - 28); c.quadraticCurveTo(cx + 9, cy - 25 - wv, cx, cy - 22); c.fill();
+    // Windmühlen
+    (hole.spin || []).forEach(w => { const a = t0(w); for (let k = 0; k < 2; k++) { const aa = a + k * Math.PI / 2, dx = Math.cos(aa) * w.r, dy = Math.sin(aa) * w.r; c.lineCap = "round"; c.strokeStyle = "#7c2d12"; c.lineWidth = 10; c.beginPath(); c.moveTo(w.x - dx, w.y - dy); c.lineTo(w.x + dx, w.y + dy); c.stroke(); c.strokeStyle = k ? "#f97316" : "#fbbf24"; c.lineWidth = 6; c.stroke(); } c.lineCap = "butt"; c.fillStyle = "#fff"; c.beginPath(); c.arc(w.x, w.y, 5, 0, TAU); c.fill(); c.fillStyle = "#7c2d12"; c.beginPath(); c.arc(w.x, w.y, 2.5, 0, TAU); c.fill(); });
+    // Ballspur
+    st.trail.forEach((p, i) => { c.globalAlpha = i / st.trail.length * 0.35; c.fillStyle = "#fff"; c.beginPath(); c.arc(p.x, p.y, BR * (0.4 + 0.5 * i / st.trail.length), 0, TAU); c.fill(); }); c.globalAlpha = 1;
     // Ball
     if (st.mode !== "done" && st.mode !== "end") {
       let bx = st.x, by = st.y, rad = BR;
@@ -626,10 +640,10 @@ function golf(box) {
     // Zielhilfe
     if (drag && st.mode === "aim") {
       const dx = drag.x0 - drag.x, dy = drag.y0 - drag.y, len = Math.hypot(dx, dy);
-      if (len > 4) { const p = Math.min(len, MAXP), ux = dx / len, uy = dy / len, L = p * 1.5, hue = 120 - 120 * p / MAXP;
+      if (len > 4) { const p = Math.min(len, MAXP), ux = dx / len, uy = dy / len, L = p * 2.6, hue = 120 - 120 * p / MAXP;
         c.strokeStyle = `hsl(${hue} 90% 60%)`; c.lineWidth = 3; c.setLineDash([2, 8]); c.lineCap = "round"; c.beginPath(); c.moveTo(st.x, st.y); c.lineTo(st.x + ux * L, st.y + uy * L); c.stroke(); c.setLineDash([]);
         c.fillStyle = c.strokeStyle; c.beginPath(); const ex = st.x + ux * L, ey = st.y + uy * L; c.moveTo(ex + ux * 9, ey + uy * 9); c.lineTo(ex - uy * 7, ey + ux * 7); c.lineTo(ex + uy * 7, ey - ux * 7); c.fill();
-        c.strokeStyle = "#ffffff66"; c.lineWidth = 2; c.beginPath(); c.moveTo(st.x - ux * 12, st.y - uy * 12); c.lineTo(st.x - ux * (12 + p * 0.5), st.y - uy * (12 + p * 0.5)); c.stroke(); c.lineCap = "butt"; }
+        c.strokeStyle = "#ffffff66"; c.lineWidth = 2; c.beginPath(); c.moveTo(st.x - ux * 12, st.y - uy * 12); c.lineTo(st.x - ux * (12 + p * 0.9), st.y - uy * (12 + p * 0.9)); c.stroke(); c.lineCap = "butt"; }
     }
     stepParts(c, st.parts, dt, 200);
     if (st.banner > 0 && st.mode === "aim") { c.globalAlpha = Math.min(1, st.banner); c.fillStyle = "#fff"; c.textAlign = "center"; c.font = "700 28px Space Grotesk, system-ui, sans-serif"; c.shadowColor = "#000a"; c.shadowBlur = 8; c.fillText(`Loch ${st.i + 1}: ${hole.n}`, W / 2, H / 2); c.font = "500 16px Inter, sans-serif"; c.fillText(`Par ${hole.par}`, W / 2, H / 2 + 26); c.shadowBlur = 0; c.globalAlpha = 1; }
@@ -638,9 +652,9 @@ function golf(box) {
     S.hud(`Loch ${st.i + 1}/9 · Par ${hole.par}`, `Schläge ${st.strokes}${st.scores.length ? ` <span style="color:var(--muted);font-weight:400">· gesamt ${tot}</span>` : ""}`);
     box.querySelector("#gm").textContent = st.mode === "aim" ? "Ziehen und loslassen, wie bei einer Steinschleuder" : "";
   }
-  st = { parts: [], scores: [], t: 0 }; fresh(); st.parts = []; st.mode = "wait";
+  st = { parts: [], scores: [], t: 0, trail: [] }; fresh(); st.parts = []; st.mode = "wait";
   draw(0, 0);
-  S.overlay("Minigolf", "9 Bahnen. Zieh mit dem Finger irgendwo nach hinten und lass los: Der Ball rollt in die Gegenrichtung. Je weiter du ziehst, desto fester der Schlag. Wenige Schläge gewinnen.", "Los geht's", () => { st.mode = "aim"; st.banner = 1.6; });
+  S.overlay("Minigolf", "9 Bahnen. Zieh mit dem Finger irgendwo nach hinten und lass los: Der Ball rollt in die Gegenrichtung. Schon kurzes Ziehen gibt viel Tempo. Wenige Schläge gewinnen.", "Los geht's", () => { st.mode = "aim"; st.banner = 1.6; });
   const stop = frame(update); return () => stop();
 }
 
@@ -649,7 +663,7 @@ const GAMES = {
   "weltraum": { name: "Weltraum-Abwehr", desc: "Aliens abwehren, Finger ziehen", c: "#7c9cff", mount: space, how: "<b>Weltraum-Abwehr:</b> Ziehe den Finger nach links und rechts, das Schiff folgt und schießt von allein. Abgeschossene Aliens lassen Extras fallen, fange sie ein: <b>2x</b> Doppelschuss, <b>F</b> Fächerschuss, <b>S</b> Schnellfeuer, <b>L</b> Durchschlag durch mehrere Aliens, <b>O</b> Schutzschild, <b>Z</b> Zeitlupe für die Aliens, <b>B</b> Nova-Bombe (räumt Schüsse und Aliens weg), <b>♥</b> Extraleben. Das Ufo oben bringt 100 Punkte und ein Extra." },
   "ballon": { name: "Ballon-Pfeil", desc: "Ballons zerteilen bis alle weg sind", c: "#ff5d8f", mount: balloons, how: "<b>Ballon-Pfeil:</b> Ziehe den Finger nach links und rechts, dein Männchen schießt von allein Pfeile nach oben. Jeder Treffer teilt einen Ballon in zwei kleinere, bis alle weg sind. Berührst du einen Ballon, verlierst du ein Leben. Extras: <b>2x</b> zwei Pfeile, <b>S</b> schnellerer Pfeil, <b>Z</b> Ballons eingefroren, <b>O</b> Schutzschild, <b>♥</b> Extraleben." },
   "reversi": { name: "Reversi", desc: "Gegen das Handy, 3 Stufen", c: "#5eead4", mount: reversi, how: "<b>Reversi:</b> Du bist Schwarz. Tippe auf einen Punkt, um dort einen Stein zu setzen. Alle weißen Steine dazwischen werden schwarz. Wer am Ende die meisten Steine hat, gewinnt. Ecken sind besonders stark." },
-  "golf": { name: "Minigolf", desc: "9 Bahnen, wenige Schläge", c: "#4ade80", mount: golf, how: "<b>Minigolf:</b> Setze den Finger irgendwo auf dem Feld, zieh nach hinten und lass los. Der Ball rollt in die Gegenrichtung, je weiter du ziehst, desto fester. Sand bremst, Wasser kostet einen Schlag und bringt den Ball zurück, rote und runde Hindernisse lenken ab. Ziel: das Loch mit der Fahne in möglichst wenigen Schlägen." },
+  "golf": { name: "Minigolf", desc: "9 Bahnen, wenige Schläge", c: "#4ade80", mount: golf, how: "<b>Minigolf:</b> Setze den Finger irgendwo auf dem Feld, zieh nach hinten und lass los. Der Ball rollt in die Gegenrichtung, je weiter du ziehst, desto fester. Schon kurzes Ziehen gibt Tempo. Sand bremst, Wasser kostet einen Schlag und bringt den Ball zurück. Rote Blöcke und Windmühlen bewegen sich, runde Bumper stoßen weg, blaue Streifen beschleunigen, die zwei bunten Wirbel sind ein Teleporter. Ziel: das Loch mit der Fahne in möglichst wenigen Schlägen." },
   "huhn": { name: "Hühnerjagd", desc: "Hühner abschießen, 60 Sekunden", c: "#ffb02e", mount: huhn, how: "<b>Hühnerjagd:</b> Tippe auf die Hühner. Kleine weit hinten bringen 25 Punkte, große vorne 10. Nach 8 Schuss auf Nachladen tippen. Du hast 60 Sekunden." }
 };
 const menu = document.getElementById("menu"), gameEl = document.getElementById("game"), howto = document.getElementById("howto");
