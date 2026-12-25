@@ -125,7 +125,7 @@
       draw();
     }
     function draw() {
-      c.save(); c.scale(F, F);
+      const k = S.cv.width / W; c.setTransform(k, 0, 0, k, 0, 0); // feste Skalierung, unabhängig vom Zustand der Zeichenfläche
       c.fillStyle = "#0b1020"; c.fillRect(0, 0, W, H);
       for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
         const ch = g.map[y][x], cx = x * T, cy = y * T;
@@ -158,7 +158,6 @@
       if (g.pop) { c.globalAlpha = Math.min(1, g.pop.life * 2); c.fillStyle = "#5eead4"; c.font = "700 14px system-ui"; c.textAlign = "center"; c.fillText(g.pop.t, g.pop.x, g.pop.y - 10 - (0.8 - g.pop.life) * 20); c.globalAlpha = 1; }
       if (g.mode === "clear") { c.fillStyle = "#000a"; c.fillRect(0, H / 2 - 28, W, 56); c.fillStyle = "#ffd23f"; c.font = "800 26px system-ui"; c.textAlign = "center"; c.fillText("Level " + g.level + " geschafft!", W / 2, H / 2 + 9); }
       if (g.mode === "ready") { c.fillStyle = "#ffd23f"; c.font = "800 22px system-ui"; c.textAlign = "center"; c.fillText("Bereit?", W / 2, (HY + 3.4) * T); }
-      c.restore();
       S.hud(`Punkte ${g.score}`, `Level ${g.level} <span style="color:#ff5d8f">${"♥".repeat(Math.max(0, g.lives))}</span>`);
     }
     // ---------- Steuerung: Wischen oder Pfeiltasten ----------

@@ -8,6 +8,9 @@ const KIT = (() => {
     box.innerHTML = `<div class="hud"><b id="hl"></b><b id="hr"></b></div><div class="kcvw" style="aspect-ratio:${w}/${h}"><canvas></canvas><div class="kov" hidden></div></div>${tools || ""}`;
     const cv = box.querySelector("canvas"), dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = w * dpr; cv.height = h * dpr;
     const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); const ov = box.querySelector(".kov");
+    // Handys (Samsung u. a.) verlieren die Zeichenfläche manchmal im Hintergrund (Bildschirm aus, App gewechselt): dann ist der Zoom weg und alles wird winzig oben links gezeichnet. Hier wieder herstellen.
+    const fix = () => c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv.addEventListener("contextrestored", fix); document.addEventListener("visibilitychange", () => { if (!document.hidden) fix(); });
     return { cv, c, w, h, box,
       pos: e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * w / r.width, y: (e.clientY - r.top) * h / r.height }; },
       hud: (a, b) => { box.querySelector("#hl").innerHTML = a; box.querySelector("#hr").innerHTML = b; },
