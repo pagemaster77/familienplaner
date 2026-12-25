@@ -209,7 +209,7 @@ details.gm[open]{padding-bottom:6px}
 .rv .err,.rvmenu .err{color:#ff7b7b;margin:6px 0}
 .mpad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-areas:". u ." "l . r" ". d .";gap:4px;width:min(330px,94%);margin:8px auto 0;touch-action:none}
 .mamp{--mh:clamp(54px,10dvh,80px)}
-.mamp .kcvw{max-width:max(200px,calc((100dvh - 150px - 3 * var(--mh) - 40px) * 15 / 17));margin-left:auto;margin-right:auto}
+.mamp .kcvw{max-width:max(200px,calc((100dvh - 150px - 3 * var(--mh) - 40px) * 11 / 13));margin-left:auto;margin-right:auto}
 .mpad button{height:var(--mh);border-radius:18px;border:1px solid #3a4a78;background:#1b2440;color:#fff;font-size:34px;touch-action:none;-webkit-user-select:none;user-select:none}
 .mpad button:active{background:#3f5bd0}
 .mpad [data-d=u]{grid-area:u}.mpad [data-d=l]{grid-area:l}.mpad [data-d=r]{grid-area:r}.mpad [data-d=d]{grid-area:d}
