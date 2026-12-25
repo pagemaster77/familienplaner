@@ -39,6 +39,19 @@ ARCADE.register({
       } else y = H / 2 + Math.sin(now / 220) * 7 * k;
       draw(); raf = requestAnimationFrame(loop);
     };
+    /* Küken selbst gezeichnet: Emoji sehen je nach Handy (iPhone/Android) ganz anders aus, das Küken soll überall gleich aussehen. */
+    const chick = u => {
+      const fl = Math.sin(performance.now() / 70) * 0.5;
+      g.fillStyle = "#f5b301"; [-0.5, 0, 0.5].forEach(a => { g.save(); g.translate(-0.95 * u, 0.1 * u); g.rotate(a); g.beginPath(); g.ellipse(-0.35 * u, 0, 0.45 * u, 0.16 * u, 0, 0, Math.PI * 2); g.fill(); g.restore(); });
+      g.fillStyle = "#ffd23f"; g.beginPath(); g.ellipse(0, 0, 1.12 * u, 1.0 * u, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#ffe88a"; g.beginPath(); g.ellipse(0.12 * u, 0.28 * u, 0.7 * u, 0.55 * u, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = "#f5b301"; g.lineWidth = Math.max(1.5, 0.12 * u); g.lineCap = "round"; g.beginPath(); g.moveTo(0.1 * u, -0.95 * u); g.quadraticCurveTo(0.0, -1.35 * u, 0.3 * u, -1.3 * u); g.moveTo(0.3 * u, -0.95 * u); g.quadraticCurveTo(0.35 * u, -1.25 * u, 0.6 * u, -1.15 * u); g.stroke();
+      g.save(); g.translate(-0.3 * u, 0.15 * u); g.rotate(fl); g.fillStyle = "#f5b301"; g.beginPath(); g.ellipse(0, 0, 0.62 * u, 0.36 * u, -0.3, 0, Math.PI * 2); g.fill(); g.restore();
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(0.5 * u, -0.28 * u, 0.3 * u, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#111"; g.beginPath(); g.arc(0.58 * u, -0.26 * u, 0.15 * u, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#ff8a1f"; g.beginPath(); g.moveTo(1.0 * u, -0.12 * u); g.lineTo(1.55 * u, 0.1 * u); g.lineTo(1.0 * u, 0.3 * u); g.closePath(); g.fill();
+      g.fillStyle = "#ff9ab0aa"; g.beginPath(); g.arc(0.3 * u, 0.15 * u, 0.15 * u, 0, Math.PI * 2); g.fill();
+    };
     const draw = () => {
       g.fillStyle = "#0b1220"; g.fillRect(0, 0, W, H);
       pipes.forEach(p => {
@@ -46,7 +59,7 @@ ARCADE.register({
         g.fillStyle = "#43d589"; g.fillRect(p.x - 3 * k, p.gy - 14 * k, PW + 6 * k, 14 * k); g.fillRect(p.x - 3 * k, p.gy + GAP, PW + 6 * k, 14 * k);
       });
       g.fillStyle = "#3a4a6a"; g.fillRect(0, H - GROUND, W, GROUND);
-      g.save(); g.translate(BX, y); g.rotate(Math.max(-0.5, Math.min(1.2, v / (700 * k)))); g.font = `${Math.round(2.3 * R)}px serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🐤", 0, 0); g.restore();
+      g.save(); g.translate(BX, y); g.rotate(Math.max(-0.5, Math.min(1.2, v / (700 * k)))); chick(1.08 * R); g.restore();
       if (!started) { g.fillStyle = "#fff"; g.font = `600 ${Math.round(20 * k)}px system-ui,sans-serif`; g.textAlign = "center"; g.fillText("Tippen zum Starten", W / 2, H * 0.28); }
     };
     const stop = () => { cancelAnimationFrame(raf); removeEventListener("keydown", key); };
