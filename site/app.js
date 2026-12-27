@@ -1,7 +1,7 @@
 /* Familienplaner – die ganze App in einer Datei.
    Aufbau: Hilfsfunktionen -> Daten laden -> Ansichten (Bildschirme) -> Aktionen -> Start */
 
-const VERSION = "22.87 (25.12.)";
+const VERSION = "22.88 (27.12.)";
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $app = document.getElementById("app");
 
@@ -215,7 +215,9 @@ async function loadIcal(force) {
   S.ical = all;
   render();
 }
-/* Eigene Termine, auch mit Wiederholung (wöchentlich / monatlich / jährlich) */
+/* Eigene Termine, auch mit Wiederholung (jede / jede 2. / jede 3. Woche, monatlich, jährlich) */
+const REC_WEEKS = { weekly: 1, biweekly: 2, triweekly: 3 }; // Abstand in Wochen
+const REC_OK = ["weekly", "biweekly", "triweekly", "monthly", "yearly"];
 function expandOwn(list, from, to) {
   const out = [];
   for (const e of list) {
@@ -225,7 +227,7 @@ function expandOwn(list, from, to) {
     if (rec === "none") { out.push(mk(s0)); continue; }
     for (let n = 0; n < 1200; n++) {
       let d;
-      if (rec === "weekly") { d = new Date(s0); d.setDate(d.getDate() + 7 * n); }
+      if (REC_WEEKS[rec]) { d = new Date(s0); d.setDate(d.getDate() + 7 * REC_WEEKS[rec] * n); }
       else {
         const months = rec === "monthly" ? n : 12 * n;
         const y = s0.getFullYear() + Math.floor((s0.getMonth() + months) / 12); const m = (s0.getMonth() + months) % 12;
@@ -404,7 +406,7 @@ function evFields(p, v) {
       <label class="field"><span>Uhrzeit</span><input id="${p}h" name="time" type="time" value="${esc(v.time)}"></label>
       <label class="field when-multitime"><span>Endet um</span><input id="${p}ut" name="until_time" type="time" value="${esc(v.until_time)}"></label>
     </div>
-    <label class="field when-termin"><span>Wiederholen</span><select id="${p}r" name="recurrence" class="sel-rec">${rOpt("none", "Nein, nur einmal")}${rOpt("weekly", "Jede Woche")}${rOpt("monthly", "Jeden Monat")}${rOpt("yearly", "Jedes Jahr")}</select></label>`;
+    <label class="field when-termin"><span>Wiederholen</span><select id="${p}r" name="recurrence" class="sel-rec">${rOpt("none", "Nein, nur einmal")}${rOpt("weekly", "Jede Woche")}${rOpt("biweekly", "Alle 2 Wochen")}${rOpt("triweekly", "Alle 3 Wochen")}${rOpt("monthly", "Jeden Monat")}${rOpt("yearly", "Jedes Jahr")}</select></label>`;
 }
 function evModal() {
   const e = S.events.find(x => x.id === S.editEv); if (!e) return "";
@@ -1489,7 +1491,7 @@ const FORMS = {
     const starts = new Date(`${f.get("date")}T${allDay ? "12:00" : f.get("time") || "12:00"}`);
     const until = bd ? null : untilDate(f, starts, allDay);
     if (!bd && f.get("multi") === "on" && !until) return toast("Bitte den letzten Tag eintragen (er muss nach dem ersten liegen)");
-    await q(sb.from("events").insert({ family_id: S.me.family_id, title: f.get("title"), starts_at: starts.toISOString(), ends_at: until ? until.toISOString() : null, owner: S.me.id, all_day: allDay, birth_year: bd ? parseBirth(f.get("birth_year")) : null, recurrence: bd ? "yearly" : ["weekly", "monthly", "yearly"].includes(f.get("recurrence")) ? f.get("recurrence") : "none" }));
+    await q(sb.from("events").insert({ family_id: S.me.family_id, title: f.get("title"), starts_at: starts.toISOString(), ends_at: until ? until.toISOString() : null, owner: S.me.id, all_day: allDay, birth_year: bd ? parseBirth(f.get("birth_year")) : null, recurrence: bd ? "yearly" : REC_OK.includes(f.get("recurrence")) ? f.get("recurrence") : "none" }));
   },
   async eventedit(f) {
     const e = S.events.find(x => x.id === S.editEv); if (!e) return;
@@ -1500,7 +1502,7 @@ const FORMS = {
     const len = e.ends_at && !wasMulti ? new Date(e.ends_at) - new Date(e.starts_at) : null;
     const until = bd ? null : untilDate(f, starts, allDay);
     if (!bd && f.get("multi") === "on" && !until) return toast("Bitte den letzten Tag eintragen (er muss nach dem ersten liegen)");
-    const patch = { title, all_day: allDay, birth_year: bd ? parseBirth(f.get("birth_year")) : null, starts_at: starts.toISOString(), recurrence: bd ? "yearly" : ["weekly", "monthly", "yearly"].includes(f.get("recurrence")) ? f.get("recurrence") : "none" };
+    const patch = { title, all_day: allDay, birth_year: bd ? parseBirth(f.get("birth_year")) : null, starts_at: starts.toISOString(), recurrence: bd ? "yearly" : REC_OK.includes(f.get("recurrence")) ? f.get("recurrence") : "none" };
     if (bd) patch.ends_at = null;
     else if (until) patch.ends_at = until.toISOString();
     else if (wasMulti) patch.ends_at = null;

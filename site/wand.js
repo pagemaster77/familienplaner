@@ -1,5 +1,6 @@
 /* Wandkalender – nur Ansicht. Zugang über die geheime Adresse (…/wand.html#k=TOKEN).
    Es wird nichts eingetragen oder geändert. Die Daten kommen von der Funktion "wall-data". */
+const REC_WEEKS = { weekly: 1, biweekly: 2, triweekly: 3 }; // Wiederholung in Wochen
 
 const VERSION = "2 (4.11.)";
 const $w = document.getElementById("wall");
@@ -117,7 +118,7 @@ function eventsInRange(from, to) {
     if (rec === "none") { own.push(mk(s0)); continue; }
     for (let n = 0; n < 1200; n++) {
       let d;
-      if (rec === "weekly") { d = new Date(s0); d.setDate(d.getDate() + 7 * n); }
+      if (REC_WEEKS[rec]) { d = new Date(s0); d.setDate(d.getDate() + 7 * REC_WEEKS[rec] * n); }
       else {
         const months = rec === "monthly" ? n : 12 * n;
         const y = s0.getFullYear() + Math.floor((s0.getMonth() + months) / 12); const m = (s0.getMonth() + months) % 12;

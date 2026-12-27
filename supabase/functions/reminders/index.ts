@@ -14,6 +14,7 @@ function zoned(y: number, m: number, d: number, h: number, mi: number) { // deut
   return new Date(t);
 }
 const dayKey = (p: Record<string, number>) => p.year * 10000 + p.month * 100 + p.day;
+const WEEKS: Record<string, number> = { weekly: 1, biweekly: 2, triweekly: 3 };
 const pad = (n: number) => String(n).padStart(2, "0");
 
 // Vorkommen eines (evtl. wiederholten) Termins im Zeitfenster
@@ -23,7 +24,7 @@ function occurrences(e: any, from: Date, to: Date): Date[] {
   const b = parts(s); const out: Date[] = [];
   for (let n = 0; n < 1500; n++) {
     let y = b.year, m = b.month, d = b.day;
-    if (rec === "weekly") { const t = new Date(Date.UTC(b.year, b.month - 1, b.day + 7 * n)); y = t.getUTCFullYear(); m = t.getUTCMonth() + 1; d = t.getUTCDate(); }
+    if (WEEKS[rec]) { const t = new Date(Date.UTC(b.year, b.month - 1, b.day + 7 * WEEKS[rec] * n)); y = t.getUTCFullYear(); m = t.getUTCMonth() + 1; d = t.getUTCDate(); }
     else {
       const tm = (b.month - 1) + (rec === "monthly" ? n : 12 * n); y = b.year + Math.floor(tm / 12); m = (tm % 12) + 1;
       d = Math.min(b.day, new Date(Date.UTC(y, m, 0)).getUTCDate());
