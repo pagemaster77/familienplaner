@@ -96,7 +96,7 @@ Deno.serve(async (req: Request) => {
     const to = new Date(now + 70 * 864e5).toISOString();
     const today = new Date(now - 864e5).toISOString().slice(0, 10);
     const [pr, tk, sh, ev, ml, ms, pl, rw, dp, fs, wk] = await Promise.all([
-      db.from("profiles").select("id,name,color,avatar,photo,is_admin,mood,mood_at").eq("family_id", fam.id).order("created_at"),
+      db.from("profiles").select("id,name,color,avatar,photo,is_admin,mood,mood_at,birthdate").eq("family_id", fam.id).order("created_at"),
       db.from("tasks").select("id,title,points,assigned_to,assignees,done,done_by,done_at,approved,created_at").eq("family_id", fam.id).limit(2000),
       db.from("shopping_items").select("id,title,amount,checked").eq("family_id", fam.id).order("created_at").limit(300),
       db.from("events").select("id,title,starts_at,ends_at,owner,recurrence,all_day,birth_year").eq("family_id", fam.id).lte("starts_at", to).or(`starts_at.gte.${from},recurrence.neq.none`).order("starts_at").limit(500),
@@ -127,7 +127,7 @@ Deno.serve(async (req: Request) => {
     const payload = {
       ok: true,
       family: { name: fam.name, theme: fam.wall_theme ?? "standard", btn: fam.wall_btn_color ?? null, today: fam.wall_today_color ?? null },
-      profiles: (pr.data ?? []).map((p: any) => { const { photo, ...rest } = p; return { ...rest, photo_v: photo ? photo.length + ":" + photo.slice(-24) : "", points: pts[p.id] ?? 0 }; }),
+      profiles: (pr.data ?? []).map((p: any) => { const { photo, birthdate, ...rest } = p; return { ...rest, bd: birthdate ? String(birthdate).slice(5) : null, /* nur Monat-Tag (MM-TT), nie das Geburtsjahr */ photo_v: photo ? photo.length + ":" + photo.slice(-24) : "", points: pts[p.id] ?? 0 }; }),
       tasks: tasks.filter((t: any) => !t.done || !t.approved || (t.done_at && new Date(t.done_at).getTime() > recent)),
       shopping: sh.data ?? [],
       events: ev.data ?? [],

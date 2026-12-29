@@ -222,3 +222,9 @@ html[data-bc] .btn.on{font-weight:800;box-shadow:0 0 0 .2em var(--btn-t),0 0 .9e
 .dayh .wx{font-size:.8em;font-weight:600;color:inherit;white-space:nowrap;margin-top:.1em}
 .dayh .wx i{font-style:normal;font-weight:400;opacity:.75}
 .dayh.today .wx{color:var(--today-text,#fff)}
+
+/* Geburtstags-Countdown unter dem Namen */
+.person .pnw{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.person .bdc{font-size:.72em;font-weight:500;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.person .bdc.near{color:#d97706;font-weight:700}
+.person .bdc.now{color:#dc2626;font-weight:800}

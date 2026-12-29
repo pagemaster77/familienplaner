@@ -305,6 +305,14 @@ async function loadWeather() {
 }
 loadWeather(); setInterval(loadWeather, 2 * 3600 * 1000);
 /* Geburtstage der naechsten 14 Tage als schmale Leiste ueber dem Kalender */
+/* Countdown bis zum Geburtstag unter dem Namen (die Wandanzeige bekommt nur Monat und Tag, nie das Geburtsjahr) */
+function bdCount(p) {
+  if (!p.bd || !/^\d\d-\d\d$/.test(p.bd)) return "";
+  const m = +p.bd.slice(0, 2) - 1, dd = +p.bd.slice(3), t = new Date(); t.setHours(0, 0, 0, 0);
+  let n = new Date(t.getFullYear(), m, dd); if (n < t) n = new Date(t.getFullYear() + 1, m, dd);
+  const days = Math.round((n - t) / 864e5);
+  return `<small class="bdc${days <= 7 ? " near" : ""}${days === 0 ? " now" : ""}">${days === 0 ? "🎂 Heute!" : days === 1 ? "🎂 morgen" : "🎂 noch " + days + " Tage"}</small>`;
+}
 function bdBar() {
   const t0 = startOfDay(new Date()), t1 = new Date(+t0 + 14 * 864e5);
   const l = eventsInRange(t0, t1).filter(e => e.bd).sort((a, b) => a.start - b.start).slice(0, 3);
@@ -329,7 +337,7 @@ function viewCal() {
     html += `<div class="dayh${k === todayK ? " today" : ""}${k < todayK ? " past" : ""}${we ? " we" : ""}${di.holiday ? " hol" : di.ferien ? " fer" : ""}"><span class="wd">${DAYS[d.getDay()]}</span><b class="dn">${d.getDate()}</b><small>${d.toLocaleDateString("de-DE", { month: "short" })}</small>${di.holiday ? `<small class="hn">${esc(di.holiday)}</small>` : ""}${(() => { const w = W.wx && W.wx[k]; return w ? `<small class="wx">${WX_ICON(w.c)} ${w.hi}°<i>/${w.lo}°</i>${w.r >= 40 ? ` <i>💧${w.r}%</i>` : ""}</small>` : ""; })()}</div>`;
   });
   for (const p of rows) {
-    html += `<div class="person">${avatar(p)}<span class="pn">${esc(p.name)}</span></div>`;
+    html += `<div class="person">${avatar(p)}<div class="pnw"><span class="pn">${esc(p.name)}</span>${bdCount(p)}</div></div>`;
     for (const d of days) {
       const list = (map[dkey(d)] || []).filter(e => (p.id ? e.owner === p.id : !known.has(e.owner)));
       const shown = list.slice(0, 6);

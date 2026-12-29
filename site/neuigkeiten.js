@@ -2,6 +2,9 @@
    Neue Version? -> oben in NEWS einen Eintrag einfügen (neueste zuerst). Der Rest läuft von selbst. */
 
 const NEWS = [
+  { v: "22.89", date: "29.12.2026", items: [
+    "Dein Geburtstag steht jetzt in deinem Profil (unter „Mein Profil“) und lässt sich dort ändern. In der Wandanzeige steht unter jedem Namen, wie viele Tage es noch bis zum Geburtstag sind. Das Geburtsjahr wird dort nicht angezeigt."
+  ] },
   { v: "22.88", date: "27.12.2026", items: [
     "Termine können sich jetzt auch alle 2 oder alle 3 Wochen wiederholen, nicht nur jede Woche. Du findest es im Termin-Formular unter „Wiederholen“. Gilt auch für die Wandanzeige und die Erinnerungen."
   ] },

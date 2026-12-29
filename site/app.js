@@ -1,7 +1,7 @@
 /* Familienplaner – die ganze App in einer Datei.
    Aufbau: Hilfsfunktionen -> Daten laden -> Ansichten (Bildschirme) -> Aktionen -> Start */
 
-const VERSION = "22.88 (27.12.)";
+const VERSION = "22.89 (29.12.)";
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $app = document.getElementById("app");
 
@@ -983,6 +983,7 @@ function viewFamily() {
       <div class="photo-row">${avatar({ color: p.color, avatar: p.avatar, photo: p.photo }, 64)}
         <div><input id="pphoto" type="file" accept="image/*">${p.photo ? `<button type="button" class="link" data-act="photoRemove">Foto entfernen</button>` : ""}</div></div>
       <span class="sub">… oder ein Symbol</span>${emojis(p.avatar, "pe")}
+      <label class="field"><span>Mein Geburtstag</span><input id="pbd" name="birthdate" type="date" value="${esc(S.me.birthdate || "")}" min="1900-01-01" max="2100-12-31"></label>
       <label class="field"><span>Mein Kalender (iCal-Link)</span><input id="pi" name="ical" value="${esc(S.me.ical_url || "")}" placeholder="https://… oder webcal://…"></label>
       
       <button class="btn block">Speichern</button></form></div>
@@ -1557,9 +1558,9 @@ const FORMS = {
     S.family = { ...S.family, name }; toast("Familienname geändert"); render();
   },
   async profile(f) {
-    const ical = (f.get("ical") || "").trim() || null;
-    await q(sb.from("profiles").update({ name: f.get("name"), color: S.pe.color, avatar: S.pe.avatar, photo: S.pe.photo || null, ical_url: ical }).eq("id", S.me.id));
-    S.me = { ...S.me, name: f.get("name"), color: S.pe.color, avatar: S.pe.avatar, photo: S.pe.photo || null, ical_url: ical };
+    const ical = (f.get("ical") || "").trim() || null; const bday = /^\d{4}-\d{2}-\d{2}$/.test(f.get("birthdate") || "") ? f.get("birthdate") : null;
+    await q(sb.from("profiles").update({ name: f.get("name"), color: S.pe.color, avatar: S.pe.avatar, photo: S.pe.photo || null, ical_url: ical, birthdate: bday }).eq("id", S.me.id));
+    S.me = { ...S.me, name: f.get("name"), color: S.pe.color, avatar: S.pe.avatar, photo: S.pe.photo || null, ical_url: ical, birthdate: bday };
     await LOAD.profiles(); toast("Gespeichert"); loadIcal(true);
   },
 };
