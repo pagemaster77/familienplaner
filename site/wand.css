@@ -228,3 +228,5 @@ html[data-bc] .btn.on{font-weight:800;box-shadow:0 0 0 .2em var(--btn-t),0 0 .9e
 .person .bdc{font-size:.95em;font-weight:600;color:inherit;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .person .bdc.near{color:#fbbf24;opacity:1;font-weight:700}
 .person .bdc.now{color:#ff5a5a;opacity:1;font-weight:800}
+/* Geburtstagsleiste: immer schwarze Schrift, in jeder Farbwelt */
+html .bdbar,html[data-wt] .bdbar,html .bdbar *,html[data-wt] .bdbar *{color:#111!important;opacity:1!important}
