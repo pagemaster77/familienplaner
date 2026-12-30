@@ -337,7 +337,7 @@ function viewCal() {
     html += `<div class="dayh${k === todayK ? " today" : ""}${k < todayK ? " past" : ""}${we ? " we" : ""}${di.holiday ? " hol" : di.ferien ? " fer" : ""}"><span class="wd">${DAYS[d.getDay()]}</span><b class="dn">${d.getDate()}</b><small>${d.toLocaleDateString("de-DE", { month: "short" })}</small>${di.holiday ? `<small class="hn">${esc(di.holiday)}</small>` : ""}${(() => { const w = W.wx && W.wx[k]; return w ? `<small class="wx">${WX_ICON(w.c)} ${w.hi}°<i>/${w.lo}°</i>${w.r >= 40 ? ` <i>💧${w.r}%</i>` : ""}</small>` : ""; })()}</div>`;
   });
   for (const p of rows) {
-    html += `<div class="person">${avatar(p)}<div class="pnw"><span class="pn">${esc(p.name)}</span>${bdCount(p)}</div></div>`;
+    html += `<div class="person" data-pid="${p.id}">${avatar(p)}<div class="pnw"><span class="pn">${esc(p.name)}</span>${bdCount(p)}</div></div>`;
     for (const d of days) {
       const list = (map[dkey(d)] || []).filter(e => (p.id ? e.owner === p.id : !known.has(e.owner)));
       const shown = list.slice(0, 6);
@@ -454,10 +454,51 @@ function render() {
       <div class="grow"></div>
       <div class="buttons">${VIEWS.map(v => `<button class="btn${v[0] === W.view ? " on" : ""}${W.badge[v[0]] > 0 ? " blink" : ""}" data-view="${v[0]}">${v[1]}<span class="lbl">${v[2]}</span>${W.badge[v[0]] > 0 ? `<i class="bdg">${W.badge[v[0]]}</i>` : ""}</button>`).join("")}</div>
       <div class="clock"><b>${fmtTime(now)}</b><span>${now.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}</span></div>
-    </div><div class="view">${cur[3]()}</div><div class="foot">Stand ${W.data.at ? fmtTime(new Date(W.data.at)) : ""} Uhr${(() => { const cf = (W.data.profiles || []).find(p => p.id === W.data.chef); return cf ? `<span style="margin-left:1.2em">👑 Tages-Chef heute: <b>${esc(cf.name)}</b></span>` : ""; })()}<span class="grow"></span><button class="btn fsb" data-fs>${document.fullscreenElement ? "Vollbild beenden" : "Vollbild"}</button></div>`;
+    </div><div class="view">${cur[3]()}</div><div class="foot">Stand ${W.data.at ? fmtTime(new Date(W.data.at)) : ""} Uhr${(() => { const cf = (W.data.profiles || []).find(p => p.id === W.data.chef); return cf ? `<span style="margin-left:1.2em">👑 Tages-Chef heute: <b>${esc(cf.name)}</b></span>` : ""; })()}<span class="grow"></span><button class="btn fsb" data-fs>${document.fullscreenElement ? "Vollbild beenden" : "Vollbild"}</button></div>${pfModal()}`;
   placeTodayBox();
   checkRewards();
 }
+
+
+/* ---------- Profil-Fenster (Tipp auf einen Namen): Flammen, Spielwoche, Sternzeichen, Horoskop, Spruch ---------- */
+const ZOD = [["01-20", "Wassermann", "♒", "aquarius"], ["02-19", "Fische", "♓", "pisces"], ["03-21", "Widder", "♈", "aries"], ["04-20", "Stier", "♉", "taurus"], ["05-21", "Zwillinge", "♊", "gemini"], ["06-22", "Krebs", "♋", "cancer"], ["07-23", "Löwe", "♌", "leo"], ["08-23", "Jungfrau", "♍", "virgo"], ["09-23", "Waage", "♎", "libra"], ["10-23", "Skorpion", "♏", "scorpio"], ["11-22", "Schütze", "♐", "sagittarius"], ["12-22", "Steinbock", "♑", "capricorn"]];
+const zodOf = bd => { if (!bd || !/^\d\d-\d\d$/.test(bd)) return null; let z = ZOD[ZOD.length - 1]; for (const x of ZOD) if (bd >= x[0]) z = x; return z; };
+const GAME_NAMES = { ballon: "🎈 Ballonjagd", bonbon: "🍬 Bonbon-Match", breakout: "🧱 Breakout 2", codesolo: "🔓 Code solo", farben: "🎨 Farbenspiel", flappy: "🐤 Flappy", frogger: "🐸 Frogger", huehner: "🐔 Hühnerjagd", mampfer: "🟡 Mampfi", memory: "🧠 Memory", reverse: "⚫ Reverse", snake: "🐍 Snake", weltraum: "🚀 Weltraum-Abwehr" };
+function pfFlames(p) {
+  const F = W.data && W.data.flames; if (!F || !F.cfg || !F.cfg.flame_on) return "";
+  const c = F.cfg, s = (F.st || []).find(r => r.profile_id === p.id), sym = ({ flame: "🔥", heart: "❤️", poop: "💩" })[c.flame_symbol] || "🔥";
+  const bd = x => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date(x)), gap = x => Math.round((Date.parse(bd(Date.now())) - Date.parse(bd(x))) / 864e5);
+  const alive = k => !!(s && s[k] && gap(s[k]) <= 1), o = alive("open_at") ? s.open_streak : 0, a = alive("act_at") ? s.act_streak : 0, w = (F.wk || {})[p.id] || 0;
+  const row = (t, have, need, hint) => { const ok = have >= need; return `<div class="pfrow${ok ? " ok" : ""}"><span>${ok ? sym : "○"}</span><div><b>${t}</b><small>${ok ? "Geschafft!" : hint}</small></div><em>${Math.min(have, need)}/${need}</em></div>`; };
+  const l1 = Math.max(0, c.flame1_days - o), l2 = Math.max(0, c.flame2_days - a), l3 = Math.max(0, c.flame3_tasks - w);
+  return `<div class="pfbox"><h3>${sym} Flammen</h3>${row("App öffnen", o, c.flame1_days, `noch ${l1} Tag${l1 === 1 ? "" : "e"}`)}${row("Etwas tun", a, c.flame2_days, `noch ${l2} Tag${l2 === 1 ? "" : "e"}: Stimmung, Aufgabe, Chat oder Spiel`)}${row("Aufgaben (7 Tage)", w, c.flame3_tasks, `noch ${l3} Aufgabe${l3 === 1 ? "" : "n"} diese Woche`)}</div>`;
+}
+function pfModal() {
+  const f = W.pf; if (!f) return "";
+  const p = (W.data.profiles || []).find(x => x.id === f.id); if (!p) return "";
+  const z = zodOf(p.bd), i = f.info;
+  const g = i && i.games, top = g ? Object.entries(g.per).sort((a, b) => b[1] - a[1]).slice(0, 3) : [];
+  const games = !i ? `<div class="pfmuted">Lade …</div>` : !g || !g.total ? `<div class="pfmuted">Diese Woche noch nicht gespielt.</div>` : `<div class="pfbig"><b>${g.total}</b> Spiel${g.total === 1 ? "" : "e"} · <b>${g.pts}</b> ⭐</div><div class="pfmuted">${top.map(([k, n]) => `${esc(GAME_NAMES[k] || k)} (${n}×)`).join(" · ")}</div>`;
+  const horo = !z ? `<div class="pfmuted">Sternzeichen und Horoskop erscheinen, sobald ${esc(p.name)} den Geburtstag im Profil einträgt.</div>`
+    : !i ? `<div class="pfmuted">Lade …</div>` : i.horo ? `<p class="pftext">${esc(i.horo.text)}</p>${i.horo.lang === "en" ? `<div class="pfmuted">(Übersetzung gerade nicht möglich, Text auf Englisch)</div>` : ""}` : `<div class="pfmuted">Das Horoskop ist gerade nicht erreichbar.</div>`;
+  const q = i && i.quote ? `<p class="pftext">„${esc(i.quote.text)}“</p>${i.quote.author ? `<div class="pfmuted">– ${esc(i.quote.author)}</div>` : ""}` : `<div class="pfmuted">${i ? "Der Spruch des Tages ist gerade nicht erreichbar." : "Lade …"}</div>`;
+  return `<div class="pfovl" data-pfclose="1"><div class="pfcard"><button class="pfx" data-pfclose="1" aria-label="Schließen">✕</button>
+    <div class="pfhead">${avatar(p)}<div><div class="pfname">${esc(p.name)}</div>${z ? `<div class="pfsign">${z[2]} ${z[1]}</div>` : ""}</div></div>
+    <div class="pfgrid"><div>${pfFlames(p)}<div class="pfbox"><h3>🎮 Spielwoche</h3>${games}</div></div>
+    <div>${z ? `<div class="pfbox"><h3>${z[2]} Tageshoroskop ${z[1]}</h3>${horo}</div>` : `<div class="pfbox"><h3>🔮 Horoskop</h3>${horo}</div>`}<div class="pfbox"><h3>💬 Spruch des Tages</h3>${q}</div></div></div></div></div>`;
+}
+async function pfOpen(id) {
+  const p = (W.data.profiles || []).find(x => x.id === id); if (!p) return;
+  W.pf = { id, info: null }; render();
+  const z = zodOf(p.bd);
+  try { const r = await call("profile_info", { pid: id, sign: z ? z[3] : null }); if (W.pf && W.pf.id === id) { W.pf.info = r; render(); } }
+  catch (e) { if (W.pf && W.pf.id === id) { W.pf.info = { games: null, quote: null, horo: null }; render(); } }
+}
+document.addEventListener("click", e => {
+  const t = e.target; if (!t.closest) return;
+  if (W.pf) { const c = t.closest("[data-pfclose]"); if (c && (c === t || c.classList.contains("pfx"))) { W.pf = null; render(); } return; }
+  const pe = t.closest(".person[data-pid]"); if (pe && !W.night && !W.saver) pfOpen(pe.dataset.pid);
+});
 
 /* Versteckt: 5x schnell auf die Uhr tippen -> Gipfelstürmer-Pyramide */
 const pyrTap = pyrTrigger(() => showPyramid((W.data?.profiles || []).map(p => ({ name: p.name, color: colorOf(p.color), avatar: p.avatar, photo: safePhoto(p.photo), points: p.points, ...(c => (c ? { flameN: c.n, flameSym: c.sym } : {}))(flameInfoW(p)) }))));

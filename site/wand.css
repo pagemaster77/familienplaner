@@ -230,3 +230,19 @@ html[data-bc] .btn.on{font-weight:800;box-shadow:0 0 0 .2em var(--btn-t),0 0 .9e
 .person .bdc.now{color:#ff5a5a;opacity:1;font-weight:800}
 /* Geburtstagsleiste: immer schwarze Schrift, in jeder Farbwelt */
 html .bdbar,html[data-wt] .bdbar,html .bdbar *,html[data-wt] .bdbar *{color:#111!important;opacity:1!important}
+
+/* Profil-Fenster */
+.person[data-pid]{cursor:pointer}
+.pfovl{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:2vh 2vw}
+.pfcard{position:relative;background:var(--card,#fff);color:var(--text,#10131c);border-radius:1.2em;padding:1.1em 1.3em;width:min(62em,96vw);max-height:94vh;overflow:auto;box-shadow:0 1em 3em rgba(0,0,0,.6)}
+.pfx{position:absolute;top:.5em;right:.6em;border:0;background:rgba(128,128,128,.25);color:inherit;font-size:1.2em;width:2em;height:2em;border-radius:50%;cursor:pointer}
+.pfhead{display:flex;align-items:center;gap:.8em;margin-bottom:.7em}
+.pfname{font-size:1.6em;font-weight:800}.pfsign{font-size:1.15em;opacity:.85}
+.pfgrid{display:grid;grid-template-columns:1fr 1fr;gap:.8em}
+.pfbox{background:rgba(128,128,128,.14);border-radius:.9em;padding:.7em .9em;margin-bottom:.8em}
+.pfbox h3{font-size:1.05em;margin-bottom:.4em}
+.pfrow{display:flex;align-items:center;gap:.6em;padding:.3em 0}
+.pfrow>span{font-size:1.4em;width:1.4em;text-align:center;opacity:.55}.pfrow.ok>span{opacity:1}
+.pfrow>div{flex:1;min-width:0;display:flex;flex-direction:column}.pfrow small{opacity:.75}.pfrow em{font-style:normal;font-weight:700}
+.pftext{font-size:1.05em;line-height:1.35}.pfmuted{opacity:.7;font-size:.95em}.pfbig{font-size:1.2em;margin-bottom:.2em}
+@media (max-width:800px){.pfgrid{grid-template-columns:1fr}}

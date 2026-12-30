@@ -2,6 +2,9 @@
    Neue Version? -> oben in NEWS einen Eintrag einfügen (neueste zuerst). Der Rest läuft von selbst. */
 
 const NEWS = [
+  { v: "22.94", date: "30.12.2026", items: [
+    "An der Wandanzeige: Tippe auf einen Namen. Dann siehst du die Flammen, die Spielwoche, das Sternzeichen mit Tageshoroskop (wenn der Geburtstag im Profil steht) und einen Spruch des Tages."
+  ] },
   { v: "22.93", date: "30.12.2026", items: [
     "Tippe oben auf dein Bild: Dort siehst du „Deine Flammen“ und wie viele Tage oder Aufgaben dir noch für jede Flamme fehlen, wie viele Tage oder Aufgaben dir noch für jede Flamme fehlen. Außerdem zählen die Flammen jetzt pro Kalendertag, nicht mehr in 24-Stunden-Fenstern."
   ] },

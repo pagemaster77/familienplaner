@@ -30,10 +30,88 @@ async function fetchIcal(url: string): Promise<string | null> {
   }
 }
 
+
+// ---- Tagesspruch und Tageshoroskop: einmal pro Tag holen, in daily_extras zwischenspeichern (gilt fuer alle Familien) ----
+const SIGNS = ["aries", "taurus", "gemini", "cancer", "leo", "virgo", "libra", "scorpio", "sagittarius", "capricorn", "aquarius", "pisces"];
+// Reserve: bekannte, familienfreundliche Sprueche (falls der Zitate-Dienst nichts Passendes liefert)
+const RESERVE: [string, string][] = [
+  ["Es ist nicht genug zu wissen, man muss auch anwenden; es ist nicht genug zu wollen, man muss auch tun.", "Johann Wolfgang von Goethe"],
+  ["Wer kämpft, kann verlieren. Wer nicht kämpft, hat schon verloren.", "Bertolt Brecht"],
+  ["Auch eine Reise von tausend Meilen beginnt mit dem ersten Schritt.", "Laotse"],
+  ["Wer immer tut, was er schon kann, bleibt immer das, was er schon ist.", "Henry Ford"],
+  ["Man muss das Unmögliche versuchen, um das Mögliche zu erreichen.", "Hermann Hesse"],
+  ["Mut steht am Anfang des Handelns, Glück am Ende.", "Demokrit"],
+  ["Nichts ist so beständig wie der Wandel.", "Heraklit"],
+  ["Es gibt nichts Gutes, außer man tut es.", "Erich Kästner"],
+  ["Wer die Welt bewegen will, sollte erst sich selbst bewegen.", "Sokrates"],
+  ["Phantasie ist wichtiger als Wissen.", "Albert Einstein"],
+  ["Fange nie an aufzuhören, höre nie auf anzufangen.", "Cicero"],
+  ["Glück ist das Einzige, was sich verdoppelt, wenn man es teilt.", "Albert Schweitzer"],
+  ["Humor ist, wenn man trotzdem lacht.", "Otto Julius Bierbaum"],
+  ["Die beste Zeit, einen Baum zu pflanzen, war vor zwanzig Jahren. Die zweitbeste ist jetzt.", "Chinesisches Sprichwort"],
+  ["Wer anderen eine Freude macht, macht sich selbst eine.", "Sprichwort"],
+  ["Wer den Hafen nicht kennt, in den er segeln will, für den ist kein Wind der richtige.", "Seneca"],
+  ["Zusammenkommen ist ein Beginn, zusammenbleiben ein Fortschritt, zusammenarbeiten ein Erfolg.", "Henry Ford"],
+  ["Wer nicht wagt, der nicht gewinnt.", "Sprichwort"],
+  ["Gemeinsam sind wir stark.", "Sprichwort"],
+  ["Lächle, und die Welt lächelt zurück.", "Sprichwort"],
+];
+const GOOD = /(mut|erfolg|glück|freude|freund|hoffnung|zukunft|träum|lächel|lach|liebe|gemeinsam|familie|neu|anfang|schritt|ziel|chance|weg|kraft|stark|dank|gut|tag|leben|wagen|versuch)/i;
+const BAD = /(tod|sterb|töt|hass|krieg|gott|bibel|teufel|hölle|sau\b|schwein|dumm|idiot|frau|weib|mann|männer|frauen|sex|liebhaber|politik|partei|steuer|geld|reich|arm|jude|moslem|islam|kirche|christ|böse|lüge|sünde|sklav|gewalt|mord|blut|angst|krank|schmerz|trauer|schuld|rache|feind|trink|wein|bier|alkohol|rausch|drogen|zigarre|rauch)/i;
+async function getQuote(day: string) {
+  const { data: c } = await db.from("daily_extras").select("body,author,lang").eq("day", day).eq("kind", "quote").eq("key", "").maybeSingle();
+  if (c) return { text: c.body, author: c.author };
+  let pick: { text: string; author: string | null } | null = null;
+  for (let i = 0; i < 25 && !pick; i++) {
+    try {
+      const r = await fetch("https://api.zitat-service.de/v1/quote?language=de", { signal: AbortSignal.timeout(5000) });
+      if (!r.ok) continue;
+      const j = await r.json();
+      const t = String(j.quote || "").trim();
+      if (t.length < 25 || t.length > 150 || !GOOD.test(t) || BAD.test(t)) continue;
+      pick = { text: t, author: String(j.authorName || "").trim().slice(0, 80) || null };
+    } catch (_e) { /* naechster Versuch */ }
+  }
+  if (!pick) { const [t, a] = RESERVE[Math.floor(Date.parse(day) / 864e5) % RESERVE.length]; pick = { text: t, author: a }; }
+  await db.from("daily_extras").upsert({ day, kind: "quote", key: "", body: pick.text, author: pick.author, lang: "de" });
+  return pick;
+}
+async function translate(en: string): Promise<string | null> {
+  const parts: string[] = []; let cur = "";
+  for (const sn of en.split(/(?<=[.!?])\s+/)) { if ((cur + " " + sn).length > 450 && cur) { parts.push(cur); cur = sn; } else cur = cur ? cur + " " + sn : sn; }
+  if (cur) parts.push(cur);
+  const out: string[] = [];
+  for (const p of parts) {
+    const r = await fetch("https://api.mymemory.translated.net/get?langpair=en%7Cde&q=" + encodeURIComponent(p), { signal: AbortSignal.timeout(8000) });
+    const j = await r.json();
+    const t = j?.responseData?.translatedText;
+    if (!r.ok || j?.quotaFinished || typeof t !== "string" || !t || /MYMEMORY|QUERY LENGTH|INVALID/i.test(t)) return null;
+    out.push(t);
+  }
+  return out.join(" ");
+}
+async function getHoro(day: string, sign: string) {
+  if (!SIGNS.includes(sign)) return null;
+  const { data: c } = await db.from("daily_extras").select("body,lang").eq("day", day).eq("kind", "horo").eq("key", sign).maybeSingle();
+  if (c) return { text: c.body, lang: c.lang };
+  try {
+    const r = await fetch(`https://horoscope-app-api.vercel.app/api/v1/get-horoscope/daily?sign=${sign[0].toUpperCase() + sign.slice(1)}&day=TODAY`, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const full = String(j?.data?.horoscope_data || j?.data?.horoscope || "").trim();
+    if (!full) return null;
+    const en = (full.match(/[^.!?]+[.!?]+/g) || [full]).slice(0, 3).join(" ").trim();
+    const de = await translate(en);
+    const row = { day, kind: "horo", key: sign, body: de ?? en, lang: de ? "de" : "en" };
+    await db.from("daily_extras").upsert(row);
+    return { text: row.body, lang: row.lang };
+  } catch (_e) { return null; }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const { token, what, nonce, etag: etag_in } = await req.json();
+    const { token, what, nonce, etag: etag_in, pid, sign } = await req.json();
 
     // Kopplung per kurzem Code (für Displays ohne Tastatur)
     if (what === "pair_start" || what === "pair_poll") {
@@ -64,6 +142,23 @@ Deno.serve(async (req: Request) => {
     const berlin = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date()); // YYYY-MM-DD
     const [by, bm, bd] = berlin.split("-").map(Number);
     const dd = Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(2026, 10, 15)) / 864e5);
+
+    // Profil-Fenster an der Wand: Spielwoche, Tagesspruch, Tageshoroskop (nur fuer Personen der eigenen Familie)
+    if (what === "profile_info") {
+      const out: Record<string, unknown> = { ok: true };
+      if (typeof pid === "string" && /^[0-9a-f-]{36}$/.test(pid)) {
+        const { data: who } = await db.from("profiles").select("id").eq("id", pid).eq("family_id", fam.id).maybeSingle();
+        if (who) {
+          const { data: sc } = await db.from("arcade_scores").select("game,pts").eq("profile_id", pid).eq("family_id", fam.id).gt("created_at", new Date(Date.now() - 7 * 864e5).toISOString()).limit(2000);
+          const per: Record<string, number> = {}; let pts = 0;
+          for (const r of sc ?? []) { per[r.game] = (per[r.game] ?? 0) + 1; pts += r.pts ?? 0; }
+          out.games = { total: (sc ?? []).length, pts, per };
+        }
+      }
+      out.quote = await getQuote(berlin);
+      out.horo = typeof sign === "string" ? await getHoro(berlin, sign) : null;
+      return json(out);
+    }
 
     // Bild des Tages (einmal abgeholt, nur wenn sich etwas geaendert hat)
     if (what === "daily_photo") {
