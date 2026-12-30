@@ -658,11 +658,155 @@ function golf(box) {
   const stop = frame(update); return () => stop();
 }
 
+/* ================= Kettenbruch (Breakout mit wandernden Bomben, leichte 3D-Optik) ================= */
+function kette(box) {
+  const S = shell(box, 360, 560), c = S.c, W = 360, H = 560;
+  const NC = 12, CW = 26, RH = 20, X0 = 24, Y0 = 74, BR = 6, PW = 66, PH = 13, PY = 516, WL = 18, WR = 342, WT = 54, BOMB_R = 14, BLAST = 54;
+  const LV = [
+    ["gpgpgpgpgpgp", "pgpgpgpgpgpg", "gp........pg", "pg...oo...gp", "gp........pg", "pg........gp", "gpgpg..gpgpg"],
+    ["gggggggggggg", "gppppppppppg", "gp........pg", "gp..o..o..pg", "gp..gppg..pg", "gp........pg", "gp...oo...pg", "gppppppppppg"],
+    ["pg..gppg..gp", "gp..pggp..pg", "pg..gppg..gp", "g....oo....g", "p..gggggg..p", "g..pppppp..g", "pg........gp", "gp...oo...pg"],
+    ["gpgpgpgpgpgp", "p..........g", "g.gppppppg.p", "p.p..oo..p.g", "g.p..gg..p.p", "p.p..oo..p.g", "g.gppppppg.p", "p..........g", "gpgpgpgpgpgp"],
+    ["pppppppppppp", "pggggggggggp", "pg...oo...gp", "pg.pppppp.gp", "pg.p.oo.p.gp", "pg.pppppp.gp", "pg........gp", "pggggggggggp", "pppppppppppp"],
+  ];
+  let st, tx = W / 2, best = +store.get("arc_kette") || 0, spawns = [];
+  const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+  function load(n) {
+    st.lvl = n; st.blocks = []; st.bombs = []; st.fx = []; st.respawn = []; spawns = [];
+    LV[n].forEach((row, gy) => [...row].forEach((ch, gx) => {
+      const x = X0 + gx * CW, y = Y0 + gy * RH;
+      if (ch === "g" || ch === "p") st.blocks.push({ x, y, w: CW, h: RH, hp: ch === "p" ? 2 : 1, k: ch, ph: gx * 0.6 + gy });
+      if (ch === "o") { spawns.push([x + CW / 2, y + RH / 2]); const a = rnd(0, TAU); st.bombs.push({ x: x + CW / 2, y: y + RH / 2, vx: Math.cos(a) * 46, vy: Math.sin(a) * 46, fuse: -1, ph: rnd(0, 6) }); }
+    }));
+    st.speed = 290 + n * 14; ready();
+  }
+  function ready() { st.mode = "ready"; st.pad = st.pad || { x: W / 2 }; st.ball = { x: st.pad.x, y: PY - BR - 1, vx: 0, vy: 0 }; }
+  function fresh() { st = { score: 0, lives: 3, t: 0, parts: [], txt: [], rings: [], shake: 0, chain: 0, chainT: 0, pad: { x: W / 2 } }; load(0); S.hud("", ""); }
+  function over(win) { st.mode = "over"; best = bestOf("arc_kette", st.score); S.overlay(win ? "Alle Level geschafft!" : "Spiel vorbei", `Punkte: ${st.score}<br>Bestwert: ${best}`, "Nochmal", fresh); }
+  S.cv.addEventListener("pointerdown", e => { S.cv.setPointerCapture(e.pointerId); tx = S.pos(e).x; if (st.mode === "ready") launch(); });
+  S.cv.addEventListener("pointermove", e => { if (e.buttons || e.pointerType === "mouse") tx = S.pos(e).x; });
+  function launch() { const a = -Math.PI / 2 + rnd(-0.25, 0.25); st.ball.vx = Math.cos(a) * st.speed; st.ball.vy = Math.sin(a) * st.speed; st.mode = "play"; }
+  const COLP = { g: ["#ffe27a", "#f0b429", "#b9780f"], p: ["#b79bff", "#7c4dff", "#41208f"] };
+  function breakBlock(b, pts) {
+    const i = st.blocks.indexOf(b); if (i < 0) return; st.blocks.splice(i, 1);
+    const m = Math.max(1, st.chain); st.score += pts * m; burst(st.parts, b.x + CW / 2, b.y + RH / 2, b.k === "p" ? "#b79bff" : "#ffd75e", 7, 150);
+  }
+  function detonate(b) {
+    st.bombs.splice(st.bombs.indexOf(b), 1); st.chain++; st.chainT = 0.9; st.shake = Math.min(7, 2 + st.chain);
+    st.respawn.push(7); st.rings.push({ x: b.x, y: b.y, t: 0 }); burst(st.parts, b.x, b.y, "#ffb02e", 26, 260); burst(st.parts, b.x, b.y, "#fff3b0", 12, 160);
+    let n = 0;
+    for (const k of st.blocks.slice()) { const dx = Math.max(k.x - b.x, 0, b.x - (k.x + k.w)), dy = Math.max(k.y - b.y, 0, b.y - (k.y + k.h)); if (dx * dx + dy * dy < BLAST * BLAST) { breakBlock(k, 10); n++; } }
+    for (const o of st.bombs) if (o.fuse < 0 && Math.hypot(o.x - b.x, o.y - b.y) < BLAST * 1.5) o.fuse = 0.14;
+    if (st.chain > 1) st.txt.push({ x: b.x, y: b.y - 10, t: "KETTE ×" + st.chain, c: "#ffd166", life: 0, s: 16 + Math.min(10, st.chain * 2) });
+  }
+  function ballRect(k) { // Kugel gegen Block
+    const px = clamp(st.ball.x, k.x, k.x + k.w), py = clamp(st.ball.y, k.y, k.y + k.h), dx = st.ball.x - px, dy = st.ball.y - py;
+    if (dx * dx + dy * dy >= BR * BR) return false;
+    let nx = dx, ny = dy, d = Math.hypot(nx, ny);
+    if (d < 0.001) { const l = st.ball.x - k.x, r = k.x + k.w - st.ball.x, t = st.ball.y - k.y, bt = k.y + k.h - st.ball.y, m = Math.min(l, r, t, bt); nx = m === l ? -1 : m === r ? 1 : 0; ny = m === t ? -1 : m === bt ? 1 : 0; d = 1; }
+    nx /= d; ny /= d; st.ball.x = px + nx * (BR + 0.5); st.ball.y = py + ny * (BR + 0.5);
+    const vn = st.ball.vx * nx + st.ball.vy * ny; if (vn < 0) { st.ball.vx -= 2 * vn * nx; st.ball.vy -= 2 * vn * ny; } return true;
+  }
+  function update(dt) {
+    st.t += dt; st.shake = Math.max(0, st.shake - dt * 14); st.pad.x += clamp((clamp(tx, WL + PW / 2, WR - PW / 2) - st.pad.x) * 16 * dt, -720 * dt, 720 * dt);
+    if (st.chainT > 0) { st.chainT -= dt; if (st.chainT <= 0 && !st.bombs.some(b => b.fuse >= 0)) st.chain = 0; }
+    // Nach einer Explosion kommt nach einer Weile eine neue Bombe (solange noch Bloecke da sind)
+    for (let i = st.respawn.length - 1; i >= 0; i--) { st.respawn[i] -= dt; if (st.respawn[i] <= 0) { st.respawn.splice(i, 1); if (st.blocks.length > 5 && st.bombs.length < 4 && st.mode === "play") { const q = pick(spawns), a = rnd(0, TAU); st.bombs.push({ x: q[0], y: q[1], vx: Math.cos(a) * 46, vy: Math.sin(a) * 46, fuse: -1, ph: rnd(0, 6) }); burst(st.parts, q[0], q[1], "#6f8dff", 10, 90); } } }
+    // Bomben wandern
+    for (const b of st.bombs.slice()) {
+      if (b.fuse >= 0) { b.fuse -= dt; if (b.fuse <= 0) { detonate(b); continue; } }
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.x < WL + BOMB_R) { b.x = WL + BOMB_R; b.vx = Math.abs(b.vx); } if (b.x > WR - BOMB_R) { b.x = WR - BOMB_R; b.vx = -Math.abs(b.vx); }
+      if (b.y < WT + BOMB_R) { b.y = WT + BOMB_R; b.vy = Math.abs(b.vy); } if (b.y > PY - 130) { b.y = PY - 130; b.vy = -Math.abs(b.vy); }
+      for (const k of st.blocks) {
+        const px = clamp(b.x, k.x, k.x + k.w), py = clamp(b.y, k.y, k.y + k.h), dx = b.x - px, dy = b.y - py, d = Math.hypot(dx, dy);
+        if (d < BOMB_R - 1 && d > 0.001) { const nx = dx / d, ny = dy / d; b.x = px + nx * (BOMB_R - 1); b.y = py + ny * (BOMB_R - 1); const vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= 2 * vn * nx; b.vy -= 2 * vn * ny; } }
+      }
+      const sp = Math.hypot(b.vx, b.vy); if (sp < 30) { b.vx *= 1.5; b.vy *= 1.5; }
+    }
+    if (st.mode === "ready") { st.ball.x = st.pad.x; st.ball.y = PY - BR - 1; }
+    if (st.mode === "play") {
+      const bl = st.ball, sp = Math.hypot(bl.vx, bl.vy), n = Math.ceil(sp * dt / 3), h = dt / n;
+      for (let i = 0; i < n && st.mode === "play"; i++) {
+        bl.x += bl.vx * h; bl.y += bl.vy * h;
+        if (bl.x < WL + BR) { bl.x = WL + BR; bl.vx = Math.abs(bl.vx); } if (bl.x > WR - BR) { bl.x = WR - BR; bl.vx = -Math.abs(bl.vx); } if (bl.y < WT + BR) { bl.y = WT + BR; bl.vy = Math.abs(bl.vy); }
+        if (bl.vy > 0 && bl.y + BR >= PY && bl.y - BR <= PY + PH && Math.abs(bl.x - st.pad.x) <= PW / 2 + BR) {
+          const a = clamp((bl.x - st.pad.x) / (PW / 2), -1, 1) * 1.15, s = Math.min(470, Math.hypot(bl.vx, bl.vy)); bl.vx = Math.sin(a) * s; bl.vy = -Math.cos(a) * s; bl.y = PY - BR; st.padHit = 0.18;
+        }
+        for (const k of st.blocks.slice()) if (ballRect(k)) { k.hp--; if (k.hp <= 0) breakBlock(k, 10); else { st.score += 5; burst(st.parts, bl.x, bl.y, "#b79bff", 4, 90); } st.speed = Math.min(470, st.speed + 1.2); const s2 = Math.hypot(bl.vx, bl.vy), f = Math.min(1.02, st.speed / s2); bl.vx *= f; bl.vy *= f; break; }
+        for (const b of st.bombs) if (b.fuse < 0 && Math.hypot(bl.x - b.x, bl.y - b.y) < BOMB_R + BR) {
+          b.fuse = 0.05; const dx = bl.x - b.x, dy = bl.y - b.y, d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d, vn = bl.vx * nx + bl.vy * ny; if (vn < 0) { bl.vx -= 2 * vn * nx; bl.vy -= 2 * vn * ny; } bl.x = b.x + nx * (BOMB_R + BR + 1); bl.y = b.y + ny * (BOMB_R + BR + 1);
+        }
+        if (Math.abs(bl.vy) < 40) bl.vy = bl.vy < 0 ? -40 : 40;
+      }
+      if (bl.y > H + 12) { st.lives--; st.chain = 0; if (st.lives <= 0) { over(false); } else { st.txt.push({ x: W / 2, y: 300, t: "Ball verloren", c: "#ff8a8a", life: 0, s: 20 }); ready(); } }
+    }
+    if (st.mode === "play" && !st.blocks.length && !st.bombs.some(b => b.fuse >= 0)) {
+      st.score += 100 * (st.lvl + 1); st.mode = "clear"; st.clearT = 1.4; st.txt.push({ x: W / 2, y: 280, t: "Level geschafft! +" + 100 * (st.lvl + 1), c: "#7bed9f", life: 0, s: 22 });
+    }
+    if (st.mode === "clear") { st.clearT -= dt; if (st.clearT <= 0) { if (st.lvl + 1 >= LV.length) over(true); else load(st.lvl + 1); } }
+    if (st.padHit > 0) st.padHit -= dt;
+    draw(dt);
+  }
+  function block(k) { // Block mit Tiefe: Front, Oberkante, dicke Unterkante, sanftes Wippen
+    const [hi, mid, lo] = COLP[k.k], bob = Math.sin(st.t * 2 + k.ph) * 0.9, tilt = (st.pad.x - W / 2) / W * 5, x = k.x + 1, y = k.y + 1 + bob, w = k.w - 2, h = k.h - 2, d = 5;
+    c.fillStyle = "#0006"; rr(x + 2 + tilt * 0.6, y + d + 3, w, h, 4); c.fill();
+    c.fillStyle = lo; rr(x + tilt * 0.5, y + d * 0.6, w, h, 4); c.fill(); // Seite/Tiefe
+    const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, hi); g.addColorStop(1, mid); c.fillStyle = g; rr(x, y, w, h - 1, 4); c.fill();
+    c.strokeStyle = "#ffffff88"; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 4, y + 1.5); c.lineTo(x + w - 4, y + 1.5); c.stroke();
+    if (k.k === "g") { c.fillStyle = "#fff6"; c.beginPath(); const sx = x + w / 2, sy = y + h / 2; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; c.moveTo(sx, sy); c.lineTo(sx + Math.cos(a) * 5, sy + Math.sin(a) * 5); c.lineTo(sx + Math.cos(a + 0.8) * 2, sy + Math.sin(a + 0.8) * 2); } c.fill(); }
+    else { const gr = c.createRadialGradient(x + w / 2 - 2, y + h / 2 - 2, 1, x + w / 2, y + h / 2, 8); gr.addColorStop(0, k.hp === 2 ? "#ff9aa8" : "#ffd0d6"); gr.addColorStop(1, k.hp === 2 ? "#d0153a" : "#e86a86"); c.fillStyle = gr; c.beginPath(); c.ellipse(x + w / 2, y + h / 2, 6.5, 5, 0, 0, TAU); c.fill(); if (k.hp === 1) { c.strokeStyle = "#1a0a40aa"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x + 3, y + 3); c.lineTo(x + w / 2, y + h / 2); c.lineTo(x + w - 4, y + h - 4); c.stroke(); } }
+  }
+  function bomb(b) {
+    const pulse = 1 + Math.sin(st.t * 5 + b.ph) * 0.05 + (b.fuse >= 0 ? 0.16 : 0), r = BOMB_R * pulse, bob = Math.sin(st.t * 3 + b.ph) * 1.5;
+    c.fillStyle = "#0005"; c.beginPath(); c.ellipse(b.x + 4, b.y + 12, r * 0.95, r * 0.42, 0, 0, TAU); c.fill();
+    const g = c.createRadialGradient(b.x - r * 0.35, b.y + bob - r * 0.4, 1, b.x, b.y + bob, r * 1.1); g.addColorStop(0, b.fuse >= 0 ? "#ffb0a0" : "#6f8dff"); g.addColorStop(0.6, b.fuse >= 0 ? "#e8451e" : "#1f3bb8"); g.addColorStop(1, "#0b1450");
+    c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y + bob, r, 0, TAU); c.fill();
+    c.strokeStyle = "#e0b04a"; c.lineWidth = 2.2; c.beginPath(); c.ellipse(b.x, b.y + bob + 1, r * 0.95, r * 0.34, 0, 0, TAU); c.stroke();
+    c.fillStyle = "#ffd75e"; c.beginPath(); c.moveTo(b.x, b.y + bob - 5); c.lineTo(b.x + 3.5, b.y + bob); c.lineTo(b.x, b.y + bob + 5); c.lineTo(b.x - 3.5, b.y + bob); c.closePath(); c.fill();
+    c.fillStyle = "#fff8"; c.beginPath(); c.ellipse(b.x - r * 0.4, b.y + bob - r * 0.45, r * 0.22, r * 0.14, -0.6, 0, TAU); c.fill();
+    c.strokeStyle = "#c9a66b"; c.lineWidth = 2; c.beginPath(); c.moveTo(b.x + 1, b.y + bob - r); c.quadraticCurveTo(b.x + 6, b.y + bob - r - 6, b.x + 3 + Math.sin(st.t * 9) * 1.5, b.y + bob - r - 10); c.stroke();
+    const fl = 3 + Math.random() * 2.5; c.fillStyle = "#ffe27a"; c.beginPath(); c.arc(b.x + 3 + Math.sin(st.t * 9) * 1.5, b.y + bob - r - 10, fl, 0, TAU); c.fill(); c.fillStyle = "#ff7a3a"; c.beginPath(); c.arc(b.x + 3 + Math.sin(st.t * 9) * 1.5, b.y + bob - r - 10, fl * 0.5, 0, TAU); c.fill();
+  }
+  function draw(dt) {
+    c.save(); if (st.shake > 0) c.translate(rnd(-st.shake, st.shake) * 0.6, rnd(-st.shake, st.shake) * 0.6);
+    // Himmel + Pyramiden
+    let g = c.createLinearGradient(0, 0, 0, WT + 20); g.addColorStop(0, "#5ab4ff"); g.addColorStop(1, "#ffe3a1"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#e6b765"; c.beginPath(); c.moveTo(210, 52); c.lineTo(262, 10); c.lineTo(314, 52); c.fill(); c.fillStyle = "#c98f3d"; c.beginPath(); c.moveTo(262, 10); c.lineTo(314, 52); c.lineTo(262, 52); c.fill();
+    c.fillStyle = "#e6b765"; c.beginPath(); c.moveTo(150, 52); c.lineTo(180, 26); c.lineTo(210, 52); c.fill(); c.fillStyle = "#ffe9a8"; c.beginPath(); c.arc(60, 26, 12, 0, TAU); c.fill();
+    // Steinrahmen
+    g = c.createLinearGradient(0, WT - 10, 0, H); g.addColorStop(0, "#e9c27a"); g.addColorStop(1, "#b98a45"); c.fillStyle = g; c.fillRect(0, WT - 10, W, H);
+    for (let y = WT; y < H; y += 22) { c.strokeStyle = "#8a5f2a55"; c.lineWidth = 1; c.beginPath(); c.moveTo(0, y); c.lineTo(WL - 2, y); c.moveTo(WR + 2, y); c.lineTo(W, y); c.stroke(); }
+    // Spielfeld (Lapis)
+    g = c.createLinearGradient(0, WT, 0, H); g.addColorStop(0, "#14306e"); g.addColorStop(1, "#0a1a44"); c.fillStyle = g; rr(WL, WT, WR - WL, H - WT, 6); c.fill();
+    c.strokeStyle = "#ffd75e33"; c.lineWidth = 1.5; c.beginPath(); c.arc(W / 2, 400, 70, 0, TAU); c.stroke(); for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + st.t * 0.05; c.beginPath(); c.moveTo(W / 2 + Math.cos(a) * 76, 400 + Math.sin(a) * 76); c.lineTo(W / 2 + Math.cos(a) * 98, 400 + Math.sin(a) * 98); c.stroke(); }
+    c.strokeStyle = "#7a4f1d"; c.lineWidth = 4; rr(WL, WT, WR - WL, H - WT + 4, 6); c.stroke(); c.strokeStyle = "#ffe9a8"; c.lineWidth = 1.5; rr(WL + 2, WT + 2, WR - WL - 4, H - WT, 5); c.stroke();
+    st.blocks.forEach(block); st.bombs.forEach(bomb);
+    for (const r of st.rings) { r.t += dt * 2.6; const a = Math.max(0, 1 - r.t); c.globalAlpha = a; c.strokeStyle = "#ffe27a"; c.lineWidth = 4 * a + 1; c.beginPath(); c.arc(r.x, r.y, BLAST * Math.min(1, r.t * 1.4), 0, TAU); c.stroke(); c.fillStyle = "#ffb02e"; c.globalAlpha = a * 0.35; c.fill(); c.globalAlpha = 1; } st.rings = st.rings.filter(r => r.t < 1);
+    // Schlaeger mit Tiefe
+    const px = st.pad.x - PW / 2, sq = st.padHit > 0 ? 1 + st.padHit * 0.5 : 1;
+    c.fillStyle = "#0006"; rr(px + 3, PY + 7, PW, PH, 6); c.fill(); c.fillStyle = "#8a1d1d"; rr(px, PY + 4, PW, PH, 6); c.fill();
+    g = c.createLinearGradient(0, PY, 0, PY + PH); g.addColorStop(0, "#6ec6ff"); g.addColorStop(0.45, "#2f7de0"); g.addColorStop(0.5, "#ff6a5a"); g.addColorStop(1, "#c0262d"); c.fillStyle = g; rr(px, PY, PW, PH * sq, 6); c.fill(); c.fillStyle = "#fff8"; rr(px + 6, PY + 1.5, PW - 12, 2, 1); c.fill();
+    // Ball
+    const bl = st.ball; c.fillStyle = "#0005"; c.beginPath(); c.ellipse(bl.x + 3, bl.y + 6, BR * 0.9, BR * 0.4, 0, 0, TAU); c.fill();
+    g = c.createRadialGradient(bl.x - 2, bl.y - 2, 1, bl.x, bl.y, BR + 1); g.addColorStop(0, "#fff3b0"); g.addColorStop(0.5, "#ff5a4a"); g.addColorStop(1, "#a01020"); c.fillStyle = g; c.beginPath(); c.arc(bl.x, bl.y, BR, 0, TAU); c.fill();
+    c.strokeStyle = "#ffd75e"; c.lineWidth = 1.5; c.beginPath(); c.arc(bl.x, bl.y, BR - 1, 0.3, 2.2); c.stroke();
+    stepParts(c, st.parts, dt, 260); stepTexts(c, st.txt, dt);
+    if (st.mode === "ready") { c.fillStyle = "#fff"; c.textAlign = "center"; c.font = "700 16px Space Grotesk, system-ui, sans-serif"; c.shadowColor = "#000a"; c.shadowBlur = 4; c.fillText("Tippen zum Starten", W / 2, 470); c.shadowBlur = 0; }
+    c.restore();
+    S.hud(`Level ${st.lvl + 1}/${LV.length} · ${"❤️".repeat(st.lives)}`, `Punkte ${st.score}`);
+  }
+  fresh(); st.mode = "wait"; draw(0);
+  S.overlay("Kettenbruch", "Zerstöre alle Blöcke. Triffst du eine wandernde Bombe, explodiert sie und reißt Blöcke und andere Bomben mit: je länger die Kette, desto mehr Punkte. Finger links und rechts bewegen, zum Start tippen.", "Los", () => { st.mode = "ready"; });
+  const stop = frame(update); return () => stop();
+}
+
 const GAMES = {
   "breakout": { name: "Breakout 2", desc: "Steine zerstören, 10 Level", c: "#ff7a59", mount: breakout, how: "<b>Breakout 2:</b> Ziehe den Finger nach links und rechts, der Schläger folgt. Tippe zum Starten und lenke den Ball auf die Steine. Je weiter außen der Ball den Schläger trifft, desto schräger fliegt er. Steine haben 1 bis 4 Leben (Risse zeigen, was angeschlagen ist). Graue Stahlsteine halten ewig, rote Bomben sprengen die Nachbarn. Aus Steinen fallen Extras, fange sie mit dem Schläger: <b>W</b> größer, <b>N</b> kleiner (schlecht), <b>M</b> Bälle teilen sich, <b>G</b> Schläger schießt, <b>S</b> langsamer Ball, <b>P</b> Feuerball (durchschlägt Steine), <b>L</b> Extra-Leben. 10 Level, 3 Leben." },
   "weltraum": { name: "Weltraum-Abwehr", desc: "Aliens abwehren, Finger ziehen", c: "#7c9cff", mount: space, how: "<b>Weltraum-Abwehr:</b> Ziehe den Finger nach links und rechts, das Schiff folgt und schießt von allein. Abgeschossene Aliens lassen Extras fallen, fange sie ein: <b>2x</b> Doppelschuss, <b>F</b> Fächerschuss, <b>S</b> Schnellfeuer, <b>L</b> Durchschlag durch mehrere Aliens, <b>O</b> Schutzschild, <b>Z</b> Zeitlupe für die Aliens, <b>B</b> Nova-Bombe (räumt Schüsse und Aliens weg), <b>♥</b> Extraleben. Das Ufo oben bringt 100 Punkte und ein Extra." },
   "ballon": { name: "Ballon-Pfeil", desc: "Ballons zerteilen bis alle weg sind", c: "#ff5d8f", mount: balloons, how: "<b>Ballon-Pfeil:</b> Ziehe den Finger nach links und rechts, dein Männchen schießt von allein Pfeile nach oben. Jeder Treffer teilt einen Ballon in zwei kleinere, bis alle weg sind. Berührst du einen Ballon, verlierst du ein Leben. Extras: <b>2x</b> zwei Pfeile, <b>S</b> schnellerer Pfeil, <b>Z</b> Ballons eingefroren, <b>O</b> Schutzschild, <b>♥</b> Extraleben." },
   "reversi": { name: "Reversi", desc: "Gegen das Handy, 3 Stufen", c: "#5eead4", mount: reversi, how: "<b>Reversi:</b> Du bist Schwarz. Tippe auf einen Punkt, um dort einen Stein zu setzen. Alle weißen Steine dazwischen werden schwarz. Wer am Ende die meisten Steine hat, gewinnt. Ecken sind besonders stark." },
+  "kette": { name: "Kettenbruch", desc: "Wandernde Bomben, Kettenreaktionen", c: "#f0b429", mount: kette, how: "<b>Kettenbruch:</b> Bewege den Finger nach links und rechts, der Schläger folgt. Tippe, um den Ball zu starten. Triffst du eine wandernde Bombe, explodiert sie und zerstört Blöcke in der Nähe. Andere Bomben in der Nähe explodieren mit: je länger die Kette, desto mehr Punkte. Lila Blöcke halten zwei Treffer aus. Verlierst du den Ball dreimal, ist das Spiel vorbei." },
   "golf": { name: "Minigolf", desc: "9 Bahnen, wenige Schläge", c: "#4ade80", mount: golf, how: "<b>Minigolf:</b> Setze den Finger irgendwo auf dem Feld, zieh nach hinten und lass los. Der Ball rollt in die Gegenrichtung, je weiter du ziehst, desto fester. Schon kurzes Ziehen gibt Tempo. Sand bremst, Wasser kostet einen Schlag und bringt den Ball zurück. Rote Blöcke und Windmühlen bewegen sich, runde Bumper stoßen weg, blaue Streifen beschleunigen, die zwei bunten Wirbel sind ein Teleporter. Ziel: das Loch mit der Fahne in möglichst wenigen Schlägen." },
   "huhn": { name: "Hühnerjagd", desc: "Hühner abschießen, 60 Sekunden", c: "#ffb02e", mount: huhn, how: "<b>Hühnerjagd:</b> Tippe auf die Hühner. Kleine weit hinten bringen 25 Punkte, große vorne 10. Nach 8 Schuss auf Nachladen tippen. Du hast 60 Sekunden." }
 };
