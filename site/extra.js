@@ -140,7 +140,12 @@ function cardFlames() {
     ${row(w >= c.flame3_tasks, "Aufgaben (7 Tage)", w, c.flame3_tasks, left3 + " Aufgabe" + (left3 === 1 ? "" : "n") + " noch diese Woche")}
     <div class="sub" style="margin-top:.4em">Alle drei = dein Bild steht in Flammen. Verpasst du einen Tag, fängt diese Flamme neu an.</div></div>`;
 }
-window.cardFlames = cardFlames;
+window.flameModal = () => {
+  if (!S.flameShow) return "";
+  const c = cardFlames();
+  if (!c) return `<div class="ovl"><div class="card"><h2>Flammen</h2><div class="sub">Die Flammen sind für eure Familie ausgeschaltet.</div><div class="add" style="justify-content:center;margin-top:10px"><button class="btn" data-act="flameClose">Schließen</button></div></div></div>`;
+  return `<div class="ovl">${c.slice(0, -6)}<div class="add" style="justify-content:center;margin-top:10px"><button class="btn" data-act="flameClose">Schließen</button></div></div></div>`;
+};
 window.flameWrap = (html, p, big) => {
   const c = flameCount(p); if (!c || !c.n) return html;
   const key = window.FLAME.cfg.flame_symbol || "flame", sym = FLAME_SYMS[key] || "🔥";
@@ -271,6 +276,8 @@ const EXTRA_ACT = {
   },
   info(d) { S.infoOpen[d.v] = !S.infoOpen[d.v]; render(); },
   passOpen(d) { S.passTask = d.id; S.passTo = null; render(); },
+  flameOpen() { S.flameShow = true; render(); },
+  flameClose() { S.flameShow = false; render(); },
   passClose() { S.passTask = null; S.passTo = null; render(); },
   passPick(d) { S.passTo = d.v === "open" ? null : d.v; render(); },
   async passGo() {

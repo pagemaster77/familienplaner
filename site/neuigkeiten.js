@@ -2,8 +2,8 @@
    Neue Version? -> oben in NEWS einen Eintrag einfügen (neueste zuerst). Der Rest läuft von selbst. */
 
 const NEWS = [
-  { v: "22.92", date: "30.12.2026", items: [
-    "Neue Karte „Deine Flammen“ auf der Startseite: Sie zeigt, wie viele Tage oder Aufgaben dir noch für jede Flamme fehlen. Außerdem zählen die Flammen jetzt pro Kalendertag, nicht mehr in 24-Stunden-Fenstern."
+  { v: "22.93", date: "30.12.2026", items: [
+    "Tippe oben auf dein Bild: Dort siehst du „Deine Flammen“ und wie viele Tage oder Aufgaben dir noch für jede Flamme fehlen, wie viele Tage oder Aufgaben dir noch für jede Flamme fehlen. Außerdem zählen die Flammen jetzt pro Kalendertag, nicht mehr in 24-Stunden-Fenstern."
   ] },
   { v: "22.89", date: "29.12.2026", items: [
     "Dein Geburtstag steht jetzt in deinem Profil (unter „Mein Profil“) und lässt sich dort ändern. In der Wandanzeige steht unter jedem Namen, wie viele Tage es noch bis zum Geburtstag sind. Das Geburtsjahr wird dort nicht angezeigt."

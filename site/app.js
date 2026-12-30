@@ -1,7 +1,7 @@
 /* Familienplaner – die ganze App in einer Datei.
    Aufbau: Hilfsfunktionen -> Daten laden -> Ansichten (Bildschirme) -> Aktionen -> Start */
 
-const VERSION = "22.92 (30.12.)";
+const VERSION = "22.93 (30.12.)";
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $app = document.getElementById("app");
 
@@ -570,11 +570,11 @@ function viewShell() {
   const body = (S.tab === "admin" && S.me.is_admin ? viewAdmin : { home: viewHome, todo: cardTodo, shop: cardShop, meals: viewMeals, cal: viewCal, wish: viewWishes, jobs: viewJobs, chat: cardChat, family: viewFamily }[S.tab] || viewHome)();
   return `<div class="shell">
     <div class="top-wrap">
-      <div class="top"><h1>${esc(S.family.name)}</h1><div class="who">${S.me.is_admin ? `<button class="gear ${S.tab === "admin" ? "on" : ""}" data-act="tab" data-v="admin" title="Verwalten" aria-label="Verwalten">⚙️${adminOpenCount() ? `<i>${adminOpenCount()}</i>` : ""}</button>` : ""}${avatar(S.me, 28)} ${esc(S.me.name)}</div></div>
+      <div class="top"><h1>${esc(S.family.name)}</h1><div class="who">${S.me.is_admin ? `<button class="gear ${S.tab === "admin" ? "on" : ""}" data-act="tab" data-v="admin" title="Verwalten" aria-label="Verwalten">⚙️${adminOpenCount() ? `<i>${adminOpenCount()}</i>` : ""}</button>` : ""}<button class="whobtn" data-act="flameOpen" title="Meine Flammen" aria-label="Meine Flammen">${avatar(S.me, 28)} ${esc(S.me.name)}</button></div></div>
       <nav class="tabs">${TABS.map(([k, ic, l]) => `<button class="${S.tab === k ? "on" : ""}${tabNew(k) ? " nw" : ""}" data-act="tab" data-v="${k}"><span class="ic">${ic}</span>${l}${k === "jobs" && jobsNeedMe() ? `<i class="tb">${jobsNeedMe()}</i>` : ""}</button>`).join("")}</nav>
     </div>
     <div class="main">${body}</div>
-  </div>${evModal()}${passModal()}`;
+  </div>${evModal()}${passModal()}${window.flameModal ? window.flameModal() : ""}`;
 }
 
 /* Punktekonto: Summe aller Gutschriften und Abzüge (bleibt erhalten, auch wenn Aufgaben gelöscht werden) */
@@ -828,7 +828,7 @@ function cardArcade() {
     ${(S.arcBat && S.arcBat.length) ? `<div class="sub" style="margin:0 0 4px"><b>🏆 Familien-Bestenliste (7 Tage)</b></div>${S.arcBat.map((f, i) => `<div style="display:flex;justify-content:space-between;padding:3px 0"><span>${["🥇", "🥈", "🥉", "4."][i]} ${esc(f.family_name)}</span><b>${Number(f.pts)} ⭐</b></div>`).join("")}<div style="height:8px"></div>` : ""}
     <a class="btn block" href="spielhalle/" style="display:block;text-align:center;text-decoration:none">Zur Spielhalle</a></div>`;
 }
-function viewHome() { return cardMood() + (window.cardFlames ? window.cardFlames() : "") + cardChef() + cardRank() + cardToday() + cardTodo(5) + cardArcade() + cardShop(true); }
+function viewHome() { return cardMood() + cardChef() + cardRank() + cardToday() + cardTodo(5) + cardArcade() + cardShop(true); }
 
 /* Ansicht: 7 Tage ab HEUTE (heute steht oben); Wischen oder Pfeile springen 7 Tage vor/zurück */
 function weekInfo(off) {
