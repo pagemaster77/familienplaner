@@ -5,6 +5,7 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.92: Flammen zaehlen nach Kalendertagen (Berlin) statt 24-h-Fenstern (Migration flammen_kalendertage, sql/update-40; Anzeige in App/Wand angepasst). Neue Karte "Deine Flammen" (Fortschritt) auf der Startseite. Neuigkeiten 22.92.
 ## Version 22.91: Wand: Schrift der Geburtstagsleiste in allen Farbwelten erzwungen schwarz. Kein Neuigkeiten-Eintrag.
 ## Version 22.90: Wandanzeige: Schrift in der Geburtstags-Leiste schwarz, Countdown unter den Namen groesser und heller. Kein Neuigkeiten-Eintrag.
 ## Version 22.89: Geburtstag im Profil (Spalte profiles.birthdate, nur eigene Familie lesbar, nur man selbst aendert; 9 Geburtstage einmalig aus dem Kalender uebernommen, vom Besitzer bestaetigt: Sascha, Meggy, Amy, zoey, Elii=Elena, Sam, Jan, Agnes, Leo=Leonie). Wandanzeige: Countdown "noch X Tage" unter dem Namen (wall-data liefert nur Monat-Tag, nie das Jahr; Funktion neu veroeffentlicht). Geschenke automatisch loeschen: noch NICHT gebaut (Besitzer will erst nur speichern). Neuigkeiten 22.89, sql/update-39.

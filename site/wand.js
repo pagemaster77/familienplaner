@@ -33,9 +33,9 @@ function avatar(p, small) {
 const FLAME_SYMS = { flame: "🔥", heart: "❤️", poop: "💩" };
 function flameInfoW(p) {
   const F = W.data && W.data.flames; if (!F || !F.cfg || !F.cfg.flame_on || !p) return null;
-  const s = (F.st || []).find(r => r.profile_id === p.id), now = Date.now(), H48 = 48 * 3600e3, t = x => new Date(x).getTime();
-  const f1 = !!(s && s.open_at && now - t(s.open_at) < H48 && s.open_streak >= F.cfg.flame1_days);
-  const f2 = !!(s && s.act_at && now - t(s.act_at) < H48 && s.act_streak >= F.cfg.flame2_days);
+  const s = (F.st || []).find(r => r.profile_id === p.id), bd = x => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date(x)), gap = x => Math.round((Date.parse(bd(Date.now())) - Date.parse(bd(x))) / 864e5);
+  const f1 = !!(s && s.open_at && gap(s.open_at) <= 1 && s.open_streak >= F.cfg.flame1_days);
+  const f2 = !!(s && s.act_at && gap(s.act_at) <= 1 && s.act_streak >= F.cfg.flame2_days);
   const f3 = ((F.wk || {})[p.id] || 0) >= F.cfg.flame3_tasks, n = (f1 ? 1 : 0) + (f2 ? 1 : 0) + (f3 ? 1 : 0);
   if (!n) return null;
   const key = FLAME_SYMS[F.cfg.flame_symbol] ? F.cfg.flame_symbol : "flame";

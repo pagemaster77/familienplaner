@@ -114,14 +114,33 @@ function setFlameData() {
     wk: Object.fromEntries((S.fweek || []).map(r => [r.profile_id, r.n])),
   };
 }
+const berDay = x => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date(x));
+const dayGap = x => Math.round((Date.parse(berDay(Date.now())) - Date.parse(berDay(x))) / 864e5);
 function flameCount(p) {
   const F = window.FLAME; if (!F || !F.cfg || !F.cfg.flame_on || !p) return null;
-  const s = F.st[p.id], now = Date.now(), H48 = 48 * 3600e3;
-  const f1 = !!(s && s.open_at && now - tms(s.open_at) < H48 && s.open_streak >= F.cfg.flame1_days);
-  const f2 = !!(s && s.act_at && now - tms(s.act_at) < H48 && s.act_streak >= F.cfg.flame2_days);
+  const s = F.st[p.id];
+  const f1 = !!(s && s.open_at && dayGap(s.open_at) <= 1 && s.open_streak >= F.cfg.flame1_days);
+  const f2 = !!(s && s.act_at && dayGap(s.act_at) <= 1 && s.act_streak >= F.cfg.flame2_days);
   const f3 = (F.wk[p.id] || 0) >= F.cfg.flame3_tasks;
   return { f1, f2, f3, n: (f1 ? 1 : 0) + (f2 ? 1 : 0) + (f3 ? 1 : 0) };
 }
+
+/* Uebersicht: was fehlt noch fuer die Flammen? */
+function cardFlames() {
+  const F = window.FLAME; if (!F || !F.cfg || !F.cfg.flame_on || !S.me) return "";
+  const s = F.st[S.me.id], c = F.cfg, sym = flameSym();
+  const alive = a => (s && s[a] && dayGap(s[a]) <= 1);
+  const o = alive("open_at") ? s.open_streak : 0, a = alive("act_at") ? s.act_streak : 0, w = F.wk[S.me.id] || 0;
+  const doneToday = k => s && s[k] && dayGap(s[k]) === 0;
+  const row = (ok, text, have, need, hint) => `<div class="flrow${ok ? " ok" : ""}"><span>${ok ? sym : "○"}</span><div><b>${text}</b><small>${ok ? "Geschafft!" : hint}</small></div><em>${Math.min(have, need)}/${need}</em></div>`;
+  const left1 = Math.max(0, c.flame1_days - o), left2 = Math.max(0, c.flame2_days - a), left3 = Math.max(0, c.flame3_tasks - w);
+  return `<div class="card"><h2>${sym} Deine Flammen</h2>
+    ${row(o >= c.flame1_days, "App öffnen", o, c.flame1_days, left1 + " Tag" + (left1 === 1 ? "" : "e") + " noch, jeden Kalendertag einmal öffnen" + (doneToday("open_at") ? " (heute schon ✔)" : ""))}
+    ${row(a >= c.flame2_days, "Etwas tun", a, c.flame2_days, left2 + " Tag" + (left2 === 1 ? "" : "e") + " noch: Stimmung, Aufgabe, Chat oder Spiel" + (doneToday("act_at") ? " (heute schon ✔)" : ""))}
+    ${row(w >= c.flame3_tasks, "Aufgaben (7 Tage)", w, c.flame3_tasks, left3 + " Aufgabe" + (left3 === 1 ? "" : "n") + " noch diese Woche")}
+    <div class="sub" style="margin-top:.4em">Alle drei = dein Bild steht in Flammen. Verpasst du einen Tag, fängt diese Flamme neu an.</div></div>`;
+}
+window.cardFlames = cardFlames;
 window.flameWrap = (html, p, big) => {
   const c = flameCount(p); if (!c || !c.n) return html;
   const key = window.FLAME.cfg.flame_symbol || "flame", sym = FLAME_SYMS[key] || "🔥";
