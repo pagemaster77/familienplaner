@@ -805,29 +805,38 @@ function kette(box) {
 /* ================= Brückenbauer (Linien zeichnen, Auto fährt von A nach B) ================= */
 function bridge(box) {
   const tools = `<div class="tools2"><button class="mini" id="go" type="button">▶ Los!</button><button class="mini" id="un" type="button">↶ Zurück</button><button class="mini" id="cl" type="button">🗑 Löschen</button></div><p class="msg" id="gm"></p>`;
-  const S = shell(box, 360, 560, tools), c = S.c, W = 360, H = 560, WR = 9, G = 950, DRIVE = 720, VMAX = 120;
+  const S = shell(box, 360, 560, tools), c = S.c, W = 360, H = 560, WR = 9, G = 950, DRIVE = 900, VMAX = 140;
   const LV = [
-    { t: "Die erste Lücke", ink: 300, start: 40, rects: [[0, 330, 100, 230], [260, 330, 100, 230]], flag: [326, 330] },
-    { t: "Bergauf", ink: 320, start: 40, rects: [[0, 320, 90, 240], [150, 440, 60, 120], [255, 260, 105, 300]], flag: [330, 260] },
-    { t: "Talfahrt", ink: 340, start: 36, rects: [[0, 210, 80, 350], [280, 430, 80, 130]], flag: [332, 430] },
-    { t: "Zwei Lücken", ink: 290, start: 34, rects: [[0, 370, 80, 190], [150, 410, 60, 150], [280, 390, 80, 170]], flag: [332, 390] },
-    { t: "Die Mauer", ink: 430, start: 10, rects: [[0, 400, 360, 160], [165, 330, 36, 70]], flag: [326, 400] },
-    { t: "Der große Sprung", ink: 330, start: 34, rects: [[0, 310, 60, 250], [150, 480, 60, 80], [275, 270, 85, 290]], flag: [334, 270] },
+    { t: "Die erste Lücke", ink: 300, start: 16, rects: [[0, 330, 100, 230], [260, 330, 100, 230]], flag: [326, 330] },
+    { t: "Bergauf", ink: 320, start: 16, rects: [[0, 320, 90, 240], [150, 440, 60, 120], [255, 260, 105, 300]], flag: [330, 260] },
+    { t: "Talfahrt", ink: 340, start: 10, rects: [[0, 210, 80, 350], [280, 430, 80, 130]], flag: [332, 430] },
+    { t: "Zwei Lücken", ink: 290, start: 10, rects: [[0, 370, 80, 190], [150, 410, 60, 150], [280, 390, 80, 170]], flag: [332, 390] },
+    { t: "Die Mauer", ink: 430, start: 10, rects: [[0, 400, 360, 160], [165, 350, 36, 50]], flag: [326, 400] },
+    { t: "Der große Sprung", ink: 330, start: 10, rects: [[0, 310, 60, 250], [150, 480, 60, 80], [275, 270, 85, 290]], flag: [334, 270] },
   ];
   let st, best = +store.get("arc_bruecke") || 0, drawing = null, api = {};
   const segOf = r => { const [x, y, w, h] = r; return [[x, y, x + w, y], [x + w, y, x + w, y + h], [x, y + h, x + w, y + h], [x, y, x, y + h]]; };
   const P = (x, y) => ({ x, y, px: x, py: y });
   function load(n) {
     const L = LV[n]; st.lvl = n; st.lines = []; st.inkUsed = 0; st.run = false; st.result = null; st.smoke = []; st.lt = 0; st.still = 0;
-    st.terrain = []; L.rects.forEach(r => segOf(r).forEach(s => st.terrain.push(s)));
+    st.rects = L.rects; st.terrain = []; L.rects.forEach(r => segOf(r).forEach(s => st.terrain.push(s)));
     const sy = L.rects[0][1] - WR - 1;
     st.car = { a: P(L.start, sy), b: P(L.start + 30, sy), r: P(L.start + 15, sy - 16), spin: 0 };
-    st.ground = { a: false, b: false }; S.hud(`Level ${n + 1}/${LV.length} · ${L.t}`, ""); setMsg("Zeichne eine Brücke oder Rampe, dann „Los!“");
+    st.bodies = null; st.ground = { a: false, b: false }; S.hud(`Level ${n + 1}/${LV.length} · ${L.t}`, ""); setMsg("Zeichne eine Brücke oder Rampe. Sie muss fest aufliegen, sonst fällt sie. Dann „Los!“");
   }
   const setMsg = t => { box.querySelector("#gm").textContent = t; };
   function fresh() { st = { t: 0 }; load(Math.min(best ? Math.min(best, LV.length - 1) : 0, LV.length - 1)); }
   function resetCar() { const n = st.lvl, keep = st.lines, used = st.inkUsed; load(n); st.lines = keep; st.inkUsed = used; }
   function segsAll() { const a = st.terrain.slice(); st.lines.forEach(l => { for (let i = 1; i < l.length; i++) a.push([l[i - 1][0], l[i - 1][1], l[i][0], l[i][1]]); }); return a; }
+  function collideR(p, r) { // Punkt/Kreis gegen die Felsbloecke (auch wenn er schon darin steckt)
+    let hit = false;
+    for (const [x, y, w, h] of st.rects) {
+      const cx = clamp(p.x, x, x + w), cy = clamp(p.y, y, y + h), dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy); if (d >= r) continue;
+      if (d < 0.001) { const l = p.x - x, rt = x + w - p.x, t = p.y - y, bt = y + h - p.y, m = Math.min(l, rt, t, bt); if (m === t) { p.y = y - r; p.nx = 0; p.ny = -1; } else if (m === l) { p.x = x - r; p.nx = -1; p.ny = 0; } else if (m === rt) { p.x = x + w + r; p.nx = 1; p.ny = 0; } else { p.y = y + h + r; p.nx = 0; p.ny = 1; } }
+      else { p.x = cx + dx / d * r; p.y = cy + dy / d * r; p.nx = dx / d; p.ny = dy / d; } hit = true;
+    }
+    return hit;
+  }
   function collide(p, r, segs) {
     let hit = false;
     for (const s of segs) {
@@ -837,16 +846,49 @@ function bridge(box) {
     }
     return hit;
   }
+  function buildBodies() {
+    st.bodies = st.lines.map(l => {
+      const pts = [l[0].slice()]; for (let i = 1; i < l.length; i++) { const a = pts[pts.length - 1], b = l[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / 6)); for (let k = 1; k <= n; k++) pts.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
+      const p = pts.map(q => P(q[0], q[1])), cx = pts.reduce((a, q) => a + q[0], 0) / pts.length, cy = pts.reduce((a, q) => a + q[1], 0) / pts.length;
+      return { p, rest: pts.map(q => [q[0] - cx, q[1] - cy]) };
+    });
+  }
+  function bodyStep(h) {
+    for (const bd of st.bodies) for (const q of bd.p) { let vx = (q.x - q.px) * 0.999, vy = (q.y - q.py) * 0.999; const vm = Math.hypot(vx, vy), lim = 420 * h; if (vm > lim) { vx *= lim / vm; vy *= lim / vm; } q.px = q.x; q.py = q.y; q.x += vx; q.y += vy + G * h * h; }
+  }
+  function bodySolve(car, segs) {
+    for (const bd of st.bodies) {
+      for (const q of bd.p) { const ox = q.x, oy = q.y; if (collideR(q, 2.5)) { bd.contact = true; const vx = ox - q.px, vy = oy - q.py, vn = vx * q.nx + vy * q.ny, tx = vx - vn * q.nx, ty = vy - vn * q.ny, keep = Math.max(0, vn); q.px = q.x - (tx * 0.6 + q.nx * keep); q.py = q.y - (ty * 0.6 + q.ny * keep); } }
+      for (const w of [car.a, car.b]) for (let i = 1; i < bd.p.length; i++) {
+        const a = bd.p[i - 1], b = bd.p[i], ex = b.x - a.x, ey = b.y - a.y, l2 = ex * ex + ey * ey || 1, t = clamp(((w.x - a.x) * ex + (w.y - a.y) * ey) / l2, 0, 1), qx = a.x + ex * t, qy = a.y + ey * t;
+        let dx = w.x - qx, dy = w.y - qy, d = Math.hypot(dx, dy); const r = WR + 2.2; if (d >= r) continue; if (d < 0.001) { dx = -ey; dy = ex; d = Math.hypot(dx, dy) || 1; }
+        const nx = dx / d, ny = dy / d, ov = r - d; w.x += nx * ov * 0.5; w.y += ny * ov * 0.5; a.x -= nx * ov * 0.5 * (1 - t); a.y -= ny * ov * 0.5 * (1 - t); b.x -= nx * ov * 0.5 * t; b.y -= ny * ov * 0.5 * t; w.nx = nx; w.ny = ny; w.onBody = true; bd.contact = true;
+      }
+      // starrer Koerper: Punkte auf die beste Lage der Ausgangsform zurueckziehen
+      const n = bd.p.length; let cx = 0, cy = 0; for (const q of bd.p) { cx += q.x; cy += q.y; } cx /= n; cy /= n;
+      let sn = 0, cs = 0; for (let i = 0; i < n; i++) { const rx = bd.rest[i][0], ry = bd.rest[i][1], qx = bd.p[i].x - cx, qy = bd.p[i].y - cy; sn += rx * qy - ry * qx; cs += rx * qx + ry * qy; }
+      const a = Math.atan2(sn, cs), co = Math.cos(a), si = Math.sin(a);
+      for (let i = 0; i < n; i++) { const rx = bd.rest[i][0], ry = bd.rest[i][1]; bd.p[i].x = cx + co * rx - si * ry; bd.p[i].y = cy + si * rx + co * ry; }
+    }
+  }
   function step(h) {
-    const car = st.car, segs = segsAll(), pts = [car.a, car.b, car.r];
+    const car = st.car, segs = st.terrain, pts = [car.a, car.b, car.r];
+    if (st.bodies) { st.bodies.forEach(b => { b.contact = false; }); bodyStep(h); }
     for (const p of pts) { let vx = (p.x - p.px) * 0.9995, vy = (p.y - p.py) * 0.9995; p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + G * h * h; }
     const cons = [[car.a, car.b, 30], [car.a, car.r, Math.hypot(15, 16)], [car.b, car.r, Math.hypot(15, 16)]];
     let ga = false, gb = false;
     for (let it = 0; it < 6; it++) {
       for (const [p, q, d0] of cons) { const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, k = (d - d0) / d / 2; p.x += dx * k; p.y += dy * k; q.x -= dx * k; q.y -= dy * k; }
-      ga = collide(car.a, WR, segs) || ga; gb = collide(car.b, WR, segs) || gb;
-      if (collide(car.r, 5, segs) && st.run) { st.crashT = (st.crashT || 0) + h; } 
+      car.a.onBody = car.b.onBody = false;
+      if (st.bodies) bodySolve(car, segs);
+      ga = collideR(car.a, WR) || ga || car.a.onBody; gb = collideR(car.b, WR) || gb || car.b.onBody;
+      if (collideR(car.r, 5) && st.run) { st.crashT = (st.crashT || 0) + h; } 
     }
+    if (st.bodies) for (const w of [car.a, car.b]) for (const bd of st.bodies) for (let i = 1; i < bd.p.length; i++) {
+      const a = bd.p[i - 1], b = bd.p[i], ex = b.x - a.x, ey = b.y - a.y, l2 = ex * ex + ey * ey || 1, t = clamp(((w.x - a.x) * ex + (w.y - a.y) * ey) / l2, 0, 1), qx = a.x + ex * t, qy = a.y + ey * t, dx = w.x - qx, dy = w.y - qy, d = Math.hypot(dx, dy), r = WR + 2.2;
+      if (d < r && d > 0.001) { w.x = qx + dx / d * r; w.y = qy + dy / d * r; w.nx = dx / d; w.ny = dy / d; if (w === car.a) ga = true; else gb = true; }
+    }
+    if (st.bodies) for (const bd of st.bodies) if (bd.contact) for (const q of bd.p) { if (q.y < q.py) q.py = q.y; q.px = q.x - (q.x - q.px) * 0.85; }
     st.ground = { a: ga, b: gb };
     // Antrieb: entlang der Fahrbahn nach vorn (rechts), nur mit Bodenkontakt
     for (const [p, g] of [[car.a, ga], [car.b, gb]]) if (g && st.run) {
@@ -860,7 +902,7 @@ function bridge(box) {
       const left = 1 - st.inkUsed / LV[st.lvl].ink, stars = left > 0.45 ? 3 : left > 0.2 ? 2 : 1; best = Math.max(best, st.lvl + 1); store.set("arc_bruecke", String(best));
       const last = st.lvl + 1 >= LV.length;
       S.overlay(last ? "Alle Level geschafft!" : "Geschafft!", `${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}<br>Tinte übrig: ${Math.max(0, Math.round(left * 100))} %`, last ? "Von vorn" : "Nächstes Level", () => { if (last) { best = 0; store.set("arc_bruecke", "0"); load(0); } else load(st.lvl + 1); });
-    } else { setMsg(why + " Tippe auf „Zurück“ oder „Löschen“ und versuche es anders."); st.failT = 0; }
+    } else { setMsg(why + " „Los!“ startet neu, oder ändere deine Linien."); st.failT = 0; }
   }
   function update(dt) {
     st.t += dt;
@@ -901,7 +943,7 @@ function bridge(box) {
     const [fx, fy] = L.flag; c.strokeStyle = "#222"; c.lineWidth = 3; c.beginPath(); c.moveTo(fx + 4, fy); c.lineTo(fx + 4, fy - 52); c.stroke(); c.fillStyle = "#e11"; c.beginPath(); c.moveTo(fx + 4, fy - 52); c.lineTo(fx + 28, fy - 45); c.lineTo(fx + 4, fy - 36); c.fill();
     // Linien
     c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = "#111"; c.lineWidth = 4.5;
-    const all = drawing ? st.lines.concat([drawing]) : st.lines; for (const l of all) { if (l.length < 2) continue; c.beginPath(); c.moveTo(l[0][0], l[0][1]); for (let i = 1; i < l.length; i++) c.lineTo(l[i][0], l[i][1]); c.stroke(); }
+    const all = (st.bodies ? st.bodies.map(b => b.p.map(q => [q.x, q.y])) : st.lines).concat(drawing ? [drawing] : []); for (const l of all) { if (l.length < 2) continue; c.beginPath(); c.moveTo(l[0][0], l[0][1]); for (let i = 1; i < l.length; i++) c.lineTo(l[i][0], l[i][1]); c.stroke(); }
     for (let i = st.smoke.length - 1; i >= 0; i--) { const s = st.smoke[i]; s.life += dt; if (s.life > 0.8) { st.smoke.splice(i, 1); continue; } s.x -= 14 * dt; s.y -= 16 * dt; c.globalAlpha = 0.5 * (1 - s.life / 0.8); c.fillStyle = "#fff"; c.beginPath(); c.arc(s.x, s.y, 3 + s.life * 8, 0, TAU); c.fill(); c.globalAlpha = 1; }
     drawCar();
     // Tintenbalken
@@ -914,13 +956,13 @@ function bridge(box) {
   const endDraw = () => { if (drawing && drawing.length > 1) st.lines.push(drawing); else if (drawing) { /* Punkt ignorieren */ } drawing = null; };
   S.cv.addEventListener("pointerup", endDraw); S.cv.addEventListener("pointercancel", endDraw);
   const q = id => box.querySelector(id);
-  q("#go").onclick = () => { if (st.run || st.mode === "wait") return; st.mode = "play"; if (st.result) resetCar(); st.run = true; st.result = null; st.crashT = 0; st.still = 0; setMsg("Los geht's!"); };
+  q("#go").onclick = () => { if (st.run || st.mode === "wait") return; st.mode = "play"; if (st.result) resetCar(); buildBodies(); st.run = true; st.result = null; st.crashT = 0; st.still = 0; setMsg("Los geht's!"); };
   q("#un").onclick = () => { if (st.run) return; if (st.result) resetCar(); const l = st.lines.pop(); if (l) for (let i = 1; i < l.length; i++) st.inkUsed -= Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); st.inkUsed = Math.max(0, st.inkUsed); };
   q("#cl").onclick = () => { if (st.run) return; load(st.lvl); };
   api = { st: () => st, step: n => { for (let i = 0; i < n; i++) update(1 / 60); }, addLine: pts => { const l = [pts[0]]; for (let i = 1; i < pts.length; i++) { st.inkUsed += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); l.push(pts[i]); } st.lines.push(l); }, go: () => q("#go").click(), load, LV };
   window.__bridge = api;
   fresh(); st.mode = "wait"; draw(0);
-  S.overlay("Brückenbauer", "Zeichne mit dem Finger Brücken und Rampen, damit das Auto von links bis zur Flagge kommt, ohne abzustürzen. Deine Tinte ist begrenzt. Dann tippe auf „Los!“.", "Los", () => { st.mode = "play"; });
+  S.overlay("Brückenbauer", "Zeichne mit dem Finger Brücken und Rampen, damit das Auto von links bis zur Flagge kommt, ohne abzustürzen. Deine Tinte ist begrenzt. Die Linien sind schwer: Sie müssen an beiden Enden auf den Felsen aufliegen, sonst fallen sie. Dann tippe auf „Los!“.", "Los", () => { st.mode = "play"; });
   const stop = frame(update); return () => { stop(); window.__bridge = null; };
 }
 
