@@ -5,6 +5,7 @@ Zum Nachschlagen für spätere Updates. Keine Passwörter oder geheimen Schlüss
 ## Regel für Updates (Wunsch von Sascha)
 Bei kleinen Anpassungen (Optik, Texte, Kleinigkeiten, Fehlerbehebungen) KEINEN Eintrag in site/neuigkeiten.js anlegen, damit kein „Was ist neu?“-Fenster bei allen Mitgliedern aufgeht. Nur bei neuen oder geänderten Funktionen einen Eintrag machen. VERSION und sw.js-Cache trotzdem hochzählen.
 
+## Version 22.98: Brückenbauer: Level-Knoepfe 1-6 zum freien Auswaehlen; Start immer bei Level 1 (vorher sprang das Spiel zum gespeicherten Level). Kein Neuigkeiten-Eintrag.
 ## Version 22.97: Brückenbauer: gezeichnete Linien sind jetzt starre, schwere Koerper (fallen, wenn sie nicht auf den Felsen aufliegen, und tragen das Auto); Level 5 leichter (niedrigere Mauer, staerkerer Antrieb); Auto startet weiter links. Alle 6 Level per Test loesbar. Kein Neuigkeiten-Eintrag.
 ## Version 22.96: Testseite: neues Spiel "Brückenbauer" (Linien zeichnen, Auto faehrt per Physik von A nach B, begrenzte Tinte, 6 Level, Sterne, selbst gezeichnetes Auto) unter /spiele-test/#bruecke. Alle Level per Test als loesbar geprueft. Noch nicht in der Spielhalle. Kein Neuigkeiten-Eintrag.
 ## Version 22.95: Testseite: neues Spiel "Kettenbruch" (Breakout mit wandernden Bomben, Kettenreaktionen, 5 Level, leichte 3D-Optik, alles selbst gezeichnet) unter /spiele-test/#kette. Noch nicht in der Spielhalle. Kein Neuigkeiten-Eintrag.

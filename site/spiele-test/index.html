@@ -804,7 +804,7 @@ function kette(box) {
 
 /* ================= Brückenbauer (Linien zeichnen, Auto fährt von A nach B) ================= */
 function bridge(box) {
-  const tools = `<div class="tools2"><button class="mini" id="go" type="button">▶ Los!</button><button class="mini" id="un" type="button">↶ Zurück</button><button class="mini" id="cl" type="button">🗑 Löschen</button></div><p class="msg" id="gm"></p>`;
+  const tools = `<div class="tools2"><button class="mini" id="go" type="button">▶ Los!</button><button class="mini" id="un" type="button">↶ Zurück</button><button class="mini" id="cl" type="button">🗑 Löschen</button></div><div class="tools2" id="lv">${[1, 2, 3, 4, 5, 6].map(n => `<button class="mini" data-lv="${n - 1}" type="button">${n}</button>`).join("")}</div><p class="msg" id="gm"></p>`;
   const S = shell(box, 360, 560, tools), c = S.c, W = 360, H = 560, WR = 9, G = 950, DRIVE = 900, VMAX = 140;
   const LV = [
     { t: "Die erste Lücke", ink: 300, start: 16, rects: [[0, 330, 100, 230], [260, 330, 100, 230]], flag: [326, 330] },
@@ -825,7 +825,7 @@ function bridge(box) {
     st.bodies = null; st.ground = { a: false, b: false }; S.hud(`Level ${n + 1}/${LV.length} · ${L.t}`, ""); setMsg("Zeichne eine Brücke oder Rampe. Sie muss fest aufliegen, sonst fällt sie. Dann „Los!“");
   }
   const setMsg = t => { box.querySelector("#gm").textContent = t; };
-  function fresh() { st = { t: 0 }; load(Math.min(best ? Math.min(best, LV.length - 1) : 0, LV.length - 1)); }
+  function fresh() { st = { t: 0 }; load(0); }
   function resetCar() { const n = st.lvl, keep = st.lines, used = st.inkUsed; load(n); st.lines = keep; st.inkUsed = used; }
   function segsAll() { const a = st.terrain.slice(); st.lines.forEach(l => { for (let i = 1; i < l.length; i++) a.push([l[i - 1][0], l[i - 1][1], l[i][0], l[i][1]]); }); return a; }
   function collideR(p, r) { // Punkt/Kreis gegen die Felsbloecke (auch wenn er schon darin steckt)
@@ -958,6 +958,7 @@ function bridge(box) {
   const q = id => box.querySelector(id);
   q("#go").onclick = () => { if (st.run || st.mode === "wait") return; st.mode = "play"; if (st.result) resetCar(); buildBodies(); st.run = true; st.result = null; st.crashT = 0; st.still = 0; setMsg("Los geht's!"); };
   q("#un").onclick = () => { if (st.run) return; if (st.result) resetCar(); const l = st.lines.pop(); if (l) for (let i = 1; i < l.length; i++) st.inkUsed -= Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); st.inkUsed = Math.max(0, st.inkUsed); };
+  box.querySelectorAll("[data-lv]").forEach(b => { b.onclick = () => { if (st.run) return; st.mode = "play"; const ov = box.querySelector(".ov"); if (ov) ov.hidden = true; load(+b.dataset.lv); }; });
   q("#cl").onclick = () => { if (st.run) return; load(st.lvl); };
   api = { st: () => st, step: n => { for (let i = 0; i < n; i++) update(1 / 60); }, addLine: pts => { const l = [pts[0]]; for (let i = 1; i < pts.length; i++) { st.inkUsed += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); l.push(pts[i]); } st.lines.push(l); }, go: () => q("#go").click(), load, LV };
   window.__bridge = api;
