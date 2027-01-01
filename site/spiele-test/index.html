@@ -36,6 +36,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-
 .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
 .seg button,.mini,.big{font:inherit;color:var(--text);background:transparent;border:0;border-radius:9px;padding:9px 12px;cursor:pointer}
 .seg button.on{background:var(--ac);color:#0b0f26;font-weight:600}
+.tools2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 .mini{background:var(--panel);border:1px solid var(--line)}
 .big{width:100%;background:var(--ac);color:#0b0f26;font-weight:600;font-size:17px;padding:14px;border-radius:14px}
 .msg{margin:0;text-align:center;color:var(--muted);min-height:1.4em}
@@ -801,12 +802,135 @@ function kette(box) {
   const stop = frame(update); return () => stop();
 }
 
+/* ================= Brückenbauer (Linien zeichnen, Auto fährt von A nach B) ================= */
+function bridge(box) {
+  const tools = `<div class="tools2"><button class="mini" id="go" type="button">▶ Los!</button><button class="mini" id="un" type="button">↶ Zurück</button><button class="mini" id="cl" type="button">🗑 Löschen</button></div><p class="msg" id="gm"></p>`;
+  const S = shell(box, 360, 560, tools), c = S.c, W = 360, H = 560, WR = 9, G = 950, DRIVE = 720, VMAX = 120;
+  const LV = [
+    { t: "Die erste Lücke", ink: 300, start: 40, rects: [[0, 330, 100, 230], [260, 330, 100, 230]], flag: [326, 330] },
+    { t: "Bergauf", ink: 320, start: 40, rects: [[0, 320, 90, 240], [150, 440, 60, 120], [255, 260, 105, 300]], flag: [330, 260] },
+    { t: "Talfahrt", ink: 340, start: 36, rects: [[0, 210, 80, 350], [280, 430, 80, 130]], flag: [332, 430] },
+    { t: "Zwei Lücken", ink: 290, start: 34, rects: [[0, 370, 80, 190], [150, 410, 60, 150], [280, 390, 80, 170]], flag: [332, 390] },
+    { t: "Die Mauer", ink: 430, start: 10, rects: [[0, 400, 360, 160], [165, 330, 36, 70]], flag: [326, 400] },
+    { t: "Der große Sprung", ink: 330, start: 34, rects: [[0, 310, 60, 250], [150, 480, 60, 80], [275, 270, 85, 290]], flag: [334, 270] },
+  ];
+  let st, best = +store.get("arc_bruecke") || 0, drawing = null, api = {};
+  const segOf = r => { const [x, y, w, h] = r; return [[x, y, x + w, y], [x + w, y, x + w, y + h], [x, y + h, x + w, y + h], [x, y, x, y + h]]; };
+  const P = (x, y) => ({ x, y, px: x, py: y });
+  function load(n) {
+    const L = LV[n]; st.lvl = n; st.lines = []; st.inkUsed = 0; st.run = false; st.result = null; st.smoke = []; st.lt = 0; st.still = 0;
+    st.terrain = []; L.rects.forEach(r => segOf(r).forEach(s => st.terrain.push(s)));
+    const sy = L.rects[0][1] - WR - 1;
+    st.car = { a: P(L.start, sy), b: P(L.start + 30, sy), r: P(L.start + 15, sy - 16), spin: 0 };
+    st.ground = { a: false, b: false }; S.hud(`Level ${n + 1}/${LV.length} · ${L.t}`, ""); setMsg("Zeichne eine Brücke oder Rampe, dann „Los!“");
+  }
+  const setMsg = t => { box.querySelector("#gm").textContent = t; };
+  function fresh() { st = { t: 0 }; load(Math.min(best ? Math.min(best, LV.length - 1) : 0, LV.length - 1)); }
+  function resetCar() { const n = st.lvl, keep = st.lines, used = st.inkUsed; load(n); st.lines = keep; st.inkUsed = used; }
+  function segsAll() { const a = st.terrain.slice(); st.lines.forEach(l => { for (let i = 1; i < l.length; i++) a.push([l[i - 1][0], l[i - 1][1], l[i][0], l[i][1]]); }); return a; }
+  function collide(p, r, segs) {
+    let hit = false;
+    for (const s of segs) {
+      const ex = s[2] - s[0], ey = s[3] - s[1], l2 = ex * ex + ey * ey || 1, t = clamp(((p.x - s[0]) * ex + (p.y - s[1]) * ey) / l2, 0, 1), qx = s[0] + ex * t, qy = s[1] + ey * t;
+      let dx = p.x - qx, dy = p.y - qy, d = Math.hypot(dx, dy); if (d >= r) continue;
+      if (d < 0.001) { dx = -ey; dy = ex; d = Math.hypot(dx, dy) || 1; } p.x = qx + dx / d * r; p.y = qy + dy / d * r; hit = true; p.nx = dx / d; p.ny = dy / d;
+    }
+    return hit;
+  }
+  function step(h) {
+    const car = st.car, segs = segsAll(), pts = [car.a, car.b, car.r];
+    for (const p of pts) { let vx = (p.x - p.px) * 0.9995, vy = (p.y - p.py) * 0.9995; p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + G * h * h; }
+    const cons = [[car.a, car.b, 30], [car.a, car.r, Math.hypot(15, 16)], [car.b, car.r, Math.hypot(15, 16)]];
+    let ga = false, gb = false;
+    for (let it = 0; it < 6; it++) {
+      for (const [p, q, d0] of cons) { const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, k = (d - d0) / d / 2; p.x += dx * k; p.y += dy * k; q.x -= dx * k; q.y -= dy * k; }
+      ga = collide(car.a, WR, segs) || ga; gb = collide(car.b, WR, segs) || gb;
+      if (collide(car.r, 5, segs) && st.run) { st.crashT = (st.crashT || 0) + h; } 
+    }
+    st.ground = { a: ga, b: gb };
+    // Antrieb: entlang der Fahrbahn nach vorn (rechts), nur mit Bodenkontakt
+    for (const [p, g] of [[car.a, ga], [car.b, gb]]) if (g && st.run) {
+      const tx = -p.ny, ty = p.nx, sgn = tx >= 0 ? 1 : -1, vxs = (p.x - p.px), sp = Math.hypot(p.x - p.px, p.y - p.py) / h;
+      if (sp < VMAX) { p.x += tx * sgn * DRIVE * h * h; p.y += ty * sgn * DRIVE * h * h; }
+    }
+  }
+  function endRun(win, why) {
+    st.run = false; st.result = win ? "win" : "lose";
+    if (win) {
+      const left = 1 - st.inkUsed / LV[st.lvl].ink, stars = left > 0.45 ? 3 : left > 0.2 ? 2 : 1; best = Math.max(best, st.lvl + 1); store.set("arc_bruecke", String(best));
+      const last = st.lvl + 1 >= LV.length;
+      S.overlay(last ? "Alle Level geschafft!" : "Geschafft!", `${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}<br>Tinte übrig: ${Math.max(0, Math.round(left * 100))} %`, last ? "Von vorn" : "Nächstes Level", () => { if (last) { best = 0; store.set("arc_bruecke", "0"); load(0); } else load(st.lvl + 1); });
+    } else { setMsg(why + " Tippe auf „Zurück“ oder „Löschen“ und versuche es anders."); st.failT = 0; }
+  }
+  function update(dt) {
+    st.t += dt;
+    if (st.run) {
+      st.lt += dt; const n = 5; for (let i = 0; i < n; i++) step(dt / n);
+      const car = st.car, cx = (car.a.x + car.b.x) / 2, cy = (car.a.y + car.b.y) / 2, L = LV[st.lvl];
+      if (Math.random() < 0.4 && (st.ground.a || st.ground.b)) st.smoke.push({ x: car.a.x - 14, y: car.a.y - 4, life: 0 });
+      if (car.b.x >= L.flag[0] - 6 && Math.abs(car.b.y - (L.flag[1] - WR)) < 16) endRun(true);
+      else if (cy > H + 40 || cx < -40) endRun(false, "Das Auto ist abgestürzt.");
+      else if ((st.crashT || 0) > 0.25) { st.crashT = 0; endRun(false, "Das Auto hat sich überschlagen."); }
+      else { const sp = Math.hypot(car.b.x - car.b.px, car.b.y - car.b.py) / (dt / 5); st.still = sp < 6 ? st.still + dt : 0; if (st.still > 2.2) endRun(false, "Das Auto steckt fest."); }
+    }
+    draw(dt);
+  }
+  function wheel(p, ang) { c.save(); c.translate(p.x, p.y); c.rotate(ang); c.fillStyle = "#222"; c.beginPath(); c.arc(0, 0, WR, 0, TAU); c.fill(); c.fillStyle = "#cfd6dc"; c.beginPath(); c.arc(0, 0, WR * 0.55, 0, TAU); c.fill(); c.strokeStyle = "#777"; c.lineWidth = 1.2; for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(i * 1.2566) * WR * 0.55, Math.sin(i * 1.2566) * WR * 0.55); c.stroke(); } c.restore(); }
+  function drawCar() {
+    const car = st.car, cx = (car.a.x + car.b.x) / 2, cy = (car.a.y + car.b.y) / 2, ang = Math.atan2(car.b.y - car.a.y, car.b.x - car.a.x);
+    car.spin += (Math.hypot(car.b.x - car.b.px, car.b.y - car.b.py)) / WR * (st.run ? 1 : 0);
+    c.save(); c.translate(cx, cy); c.rotate(ang);
+    c.fillStyle = "#0003"; c.beginPath(); c.ellipse(0, WR + 2, 24, 3, 0, 0, TAU); c.fill();
+    c.fillStyle = "#ff7a2f"; rr(c, -24, -13, 48, 15, 6); c.fill(); c.fillStyle = "#ffa55a"; rr(c, -24, -13, 48, 5, 4); c.fill();
+    c.fillStyle = "#ff7a2f"; c.beginPath(); c.moveTo(-14, -13); c.quadraticCurveTo(-11, -25, 0, -25); c.lineTo(9, -25); c.quadraticCurveTo(16, -24, 19, -13); c.closePath(); c.fill();
+    c.fillStyle = "#bfe9ff"; c.beginPath(); c.moveTo(-10, -14); c.quadraticCurveTo(-8, -22, 0, -22); c.lineTo(4, -22); c.lineTo(4, -14); c.closePath(); c.fill(); c.beginPath(); c.moveTo(7, -14); c.lineTo(7, -22); c.quadraticCurveTo(13, -21, 15, -14); c.closePath(); c.fill();
+    c.fillStyle = "#fff6b0"; c.beginPath(); c.arc(22, -7, 2.6, 0, TAU); c.fill(); c.fillStyle = "#d33"; c.fillRect(-25, -8, 2.5, 4);
+    c.restore(); wheel(car.a, car.spin); wheel(car.b, car.spin);
+  }
+  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function brick(r) {
+    const [x, y, w, h] = r; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.fillStyle = "#b9b7b4"; c.fillRect(x, y, w, h);
+    c.strokeStyle = "#8e8c89"; c.lineWidth = 1; for (let j = 0, yy = y; yy < y + h; yy += 12, j++) { c.beginPath(); c.moveTo(x, yy); c.lineTo(x + w, yy); c.stroke(); for (let xx = x + (j % 2 ? 0 : 12); xx < x + w; xx += 24) { c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx, yy + 12); c.stroke(); } }
+    c.fillStyle = "#ffffff44"; c.fillRect(x, y, w, 3); c.fillStyle = "#0002"; c.fillRect(x + w - 4, y, 4, h); c.restore();
+  }
+  function draw(dt) {
+    const L = LV[st.lvl], g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#27a5f0"); g.addColorStop(0.7, "#3fd9d6"); g.addColorStop(1, "#7aeadb"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#ffffffaa"; for (const [x, y, s] of [[60, 80, 1], [250, 130, 1.3], [160, 200, 0.8]]) { const xx = (x + st.t * 4 * s) % (W + 80) - 40; c.beginPath(); c.arc(xx, y, 14 * s, 0, TAU); c.arc(xx + 16 * s, y + 3, 11 * s, 0, TAU); c.arc(xx - 15 * s, y + 4, 10 * s, 0, TAU); c.fill(); }
+    L.rects.forEach(brick);
+    // Ziel
+    const [fx, fy] = L.flag; c.strokeStyle = "#222"; c.lineWidth = 3; c.beginPath(); c.moveTo(fx + 4, fy); c.lineTo(fx + 4, fy - 52); c.stroke(); c.fillStyle = "#e11"; c.beginPath(); c.moveTo(fx + 4, fy - 52); c.lineTo(fx + 28, fy - 45); c.lineTo(fx + 4, fy - 36); c.fill();
+    // Linien
+    c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = "#111"; c.lineWidth = 4.5;
+    const all = drawing ? st.lines.concat([drawing]) : st.lines; for (const l of all) { if (l.length < 2) continue; c.beginPath(); c.moveTo(l[0][0], l[0][1]); for (let i = 1; i < l.length; i++) c.lineTo(l[i][0], l[i][1]); c.stroke(); }
+    for (let i = st.smoke.length - 1; i >= 0; i--) { const s = st.smoke[i]; s.life += dt; if (s.life > 0.8) { st.smoke.splice(i, 1); continue; } s.x -= 14 * dt; s.y -= 16 * dt; c.globalAlpha = 0.5 * (1 - s.life / 0.8); c.fillStyle = "#fff"; c.beginPath(); c.arc(s.x, s.y, 3 + s.life * 8, 0, TAU); c.fill(); c.globalAlpha = 1; }
+    drawCar();
+    // Tintenbalken
+    const f = clamp(1 - st.inkUsed / L.ink, 0, 1); c.fillStyle = "#0008"; rr(c, 12, 10, 120, 12, 6); c.fill(); c.fillStyle = f > 0.25 ? "#4ade80" : "#fb7185"; rr(c, 14, 12, Math.max(0, 116 * f), 8, 4); c.fill(); c.fillStyle = "#fff"; c.font = "700 10px system-ui,sans-serif"; c.textAlign = "left"; c.fillText("TINTE", 138, 20);
+    S.hud(`Level ${st.lvl + 1}/${LV.length} · ${L.t}`, st.run ? "Fahrt läuft …" : "");
+  }
+  function inkAdd(l, x, y) { const last = l[l.length - 1], d = Math.hypot(x - last[0], y - last[1]); if (d < 5) return; if (st.inkUsed + d > LV[st.lvl].ink) return; st.inkUsed += d; l.push([x, y]); }
+  S.cv.addEventListener("pointerdown", e => { if (st.run || st.result || st.mode === "wait") return; S.cv.setPointerCapture(e.pointerId); const p = S.pos(e); drawing = [[p.x, p.y]]; });
+  S.cv.addEventListener("pointermove", e => { if (!drawing) return; const p = S.pos(e); inkAdd(drawing, p.x, p.y); });
+  const endDraw = () => { if (drawing && drawing.length > 1) st.lines.push(drawing); else if (drawing) { /* Punkt ignorieren */ } drawing = null; };
+  S.cv.addEventListener("pointerup", endDraw); S.cv.addEventListener("pointercancel", endDraw);
+  const q = id => box.querySelector(id);
+  q("#go").onclick = () => { if (st.run || st.mode === "wait") return; st.mode = "play"; if (st.result) resetCar(); st.run = true; st.result = null; st.crashT = 0; st.still = 0; setMsg("Los geht's!"); };
+  q("#un").onclick = () => { if (st.run) return; if (st.result) resetCar(); const l = st.lines.pop(); if (l) for (let i = 1; i < l.length; i++) st.inkUsed -= Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); st.inkUsed = Math.max(0, st.inkUsed); };
+  q("#cl").onclick = () => { if (st.run) return; load(st.lvl); };
+  api = { st: () => st, step: n => { for (let i = 0; i < n; i++) update(1 / 60); }, addLine: pts => { const l = [pts[0]]; for (let i = 1; i < pts.length; i++) { st.inkUsed += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); l.push(pts[i]); } st.lines.push(l); }, go: () => q("#go").click(), load, LV };
+  window.__bridge = api;
+  fresh(); st.mode = "wait"; draw(0);
+  S.overlay("Brückenbauer", "Zeichne mit dem Finger Brücken und Rampen, damit das Auto von links bis zur Flagge kommt, ohne abzustürzen. Deine Tinte ist begrenzt. Dann tippe auf „Los!“.", "Los", () => { st.mode = "play"; });
+  const stop = frame(update); return () => { stop(); window.__bridge = null; };
+}
+
 const GAMES = {
   "breakout": { name: "Breakout 2", desc: "Steine zerstören, 10 Level", c: "#ff7a59", mount: breakout, how: "<b>Breakout 2:</b> Ziehe den Finger nach links und rechts, der Schläger folgt. Tippe zum Starten und lenke den Ball auf die Steine. Je weiter außen der Ball den Schläger trifft, desto schräger fliegt er. Steine haben 1 bis 4 Leben (Risse zeigen, was angeschlagen ist). Graue Stahlsteine halten ewig, rote Bomben sprengen die Nachbarn. Aus Steinen fallen Extras, fange sie mit dem Schläger: <b>W</b> größer, <b>N</b> kleiner (schlecht), <b>M</b> Bälle teilen sich, <b>G</b> Schläger schießt, <b>S</b> langsamer Ball, <b>P</b> Feuerball (durchschlägt Steine), <b>L</b> Extra-Leben. 10 Level, 3 Leben." },
   "weltraum": { name: "Weltraum-Abwehr", desc: "Aliens abwehren, Finger ziehen", c: "#7c9cff", mount: space, how: "<b>Weltraum-Abwehr:</b> Ziehe den Finger nach links und rechts, das Schiff folgt und schießt von allein. Abgeschossene Aliens lassen Extras fallen, fange sie ein: <b>2x</b> Doppelschuss, <b>F</b> Fächerschuss, <b>S</b> Schnellfeuer, <b>L</b> Durchschlag durch mehrere Aliens, <b>O</b> Schutzschild, <b>Z</b> Zeitlupe für die Aliens, <b>B</b> Nova-Bombe (räumt Schüsse und Aliens weg), <b>♥</b> Extraleben. Das Ufo oben bringt 100 Punkte und ein Extra." },
   "ballon": { name: "Ballon-Pfeil", desc: "Ballons zerteilen bis alle weg sind", c: "#ff5d8f", mount: balloons, how: "<b>Ballon-Pfeil:</b> Ziehe den Finger nach links und rechts, dein Männchen schießt von allein Pfeile nach oben. Jeder Treffer teilt einen Ballon in zwei kleinere, bis alle weg sind. Berührst du einen Ballon, verlierst du ein Leben. Extras: <b>2x</b> zwei Pfeile, <b>S</b> schnellerer Pfeil, <b>Z</b> Ballons eingefroren, <b>O</b> Schutzschild, <b>♥</b> Extraleben." },
   "reversi": { name: "Reversi", desc: "Gegen das Handy, 3 Stufen", c: "#5eead4", mount: reversi, how: "<b>Reversi:</b> Du bist Schwarz. Tippe auf einen Punkt, um dort einen Stein zu setzen. Alle weißen Steine dazwischen werden schwarz. Wer am Ende die meisten Steine hat, gewinnt. Ecken sind besonders stark." },
   "kette": { name: "Kettenbruch", desc: "Wandernde Bomben, Kettenreaktionen", c: "#f0b429", mount: kette, how: "<b>Kettenbruch:</b> Bewege den Finger nach links und rechts, der Schläger folgt. Tippe, um den Ball zu starten. Triffst du eine wandernde Bombe, explodiert sie und zerstört Blöcke in der Nähe. Andere Bomben in der Nähe explodieren mit: je länger die Kette, desto mehr Punkte. Lila Blöcke halten zwei Treffer aus. Verlierst du den Ball dreimal, ist das Spiel vorbei." },
+  "bruecke": { name: "Brückenbauer", desc: "Linien zeichnen, Auto ins Ziel", c: "#38bdf8", mount: bridge, how: "<b>Brückenbauer:</b> Zeichne mit dem Finger Linien (Brücken, Rampen) zwischen die Felsen. Deine Tinte ist begrenzt (Balken oben). Tippe dann auf „Los!“: Das Auto fährt von selbst los und muss die Flagge erreichen, ohne abzustürzen oder sich zu überschlagen. Mit „Zurück“ nimmst du den letzten Strich weg, mit „Löschen“ alles. Je weniger Tinte du brauchst, desto mehr Sterne." },
   "golf": { name: "Minigolf", desc: "9 Bahnen, wenige Schläge", c: "#4ade80", mount: golf, how: "<b>Minigolf:</b> Setze den Finger irgendwo auf dem Feld, zieh nach hinten und lass los. Der Ball rollt in die Gegenrichtung, je weiter du ziehst, desto fester. Schon kurzes Ziehen gibt Tempo. Sand bremst, Wasser kostet einen Schlag und bringt den Ball zurück. Rote Blöcke und Windmühlen bewegen sich, runde Bumper stoßen weg, blaue Streifen beschleunigen, die zwei bunten Wirbel sind ein Teleporter. Ziel: das Loch mit der Fahne in möglichst wenigen Schlägen." },
   "huhn": { name: "Hühnerjagd", desc: "Hühner abschießen, 60 Sekunden", c: "#ffb02e", mount: huhn, how: "<b>Hühnerjagd:</b> Tippe auf die Hühner. Kleine weit hinten bringen 25 Punkte, große vorne 10. Nach 8 Schuss auf Nachladen tippen. Du hast 60 Sekunden." }
 };
